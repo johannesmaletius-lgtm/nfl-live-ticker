@@ -357,7 +357,8 @@ body.blind .wrap{filter:blur(18px);pointer-events:none;user-select:none}
 .cv em{background:#3ddc84}
 .pop-yd.pos{color:#3ddc84}.pop-yd.neg{color:#ff4d4d}
 /* Flagge */
-.flagx{position:absolute;left:0;top:70%;animation:fx1 .8s cubic-bezier(.3,.7,.4,1) both}
+.flagx{position:absolute;left:0;top:70%;animation:fx1 .8s cubic-bezier(.3,.7,.4,1) both,fadeAway .3s 1.05s forwards}
+@keyframes fadeAway{to{opacity:0}}
 .flagy{animation:fy1 .8s both}
 .flagy svg{animation:fspin .8s linear both;filter:drop-shadow(0 12px 20px #000a)}
 @keyframes fx1{from{transform:translateX(-10vw)}to{transform:translateX(46vw)}}
