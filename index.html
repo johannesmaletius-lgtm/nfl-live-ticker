@@ -344,7 +344,44 @@ body.blind .wrap{filter:blur(18px);pointer-events:none;user-select:none}
 .oc-c{font-size:12px;margin-top:0}.oc-c b{font-size:16px}
 .pop-txt{margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none}
 @media(max-width:900px){.pop-grid{grid-template-columns:minmax(0,1fr)}.pop-txt{white-space:normal}}
-@media(max-width:760px){.ring2{width:76px;height:76px}.ring2 b{width:60px;height:60px;font-size:24px}.pop{padding:12px;place-items:start center}.hero2{grid-template-columns:1fr}.h-pic{min-height:170px}.h-pic img{max-width:230px}.h-info{padding:16px}.cmp-head,.cmp-row{gap:10px;grid-template-columns:72px 1fr 1fr}.oc{grid-template-columns:72px 1fr}.oc img{width:72px;height:52px}}
+
+/* gut / schlecht */
+.good{--tone:#3ddc84}.bad{--tone:#ff4d4d}
+.ring2.good{background:conic-gradient(#3ddc84 calc(var(--p) * 1%),#ffffff14 0)}
+.ring2.bad{background:conic-gradient(#ff4d4d calc(var(--p) * 1%),#ffffff14 0)}
+.qn.good{background:#3ddc8433;color:#8ff0b8}.qn.bad{background:#ff4d4d33;color:#ffa5a5}
+.h-now.good{background:#3ddc841f;border-color:#3ddc8488}.h-now.bad{background:#ff4d4d1f;border-color:#ff4d4d88}
+.h-now.good b,.oc-now.good,.oc-q b.good{color:#3ddc84}.h-now.bad b,.oc-now.bad,.oc-q b.bad{color:#ff4d4d}
+.cmp-row.good .cv.t b{color:#3ddc84}.cmp-row.bad .cv.t b{color:#ff4d4d}
+.cmp-row.good .cv.t .bt i{background:#3ddc84}.cmp-row.bad .cv.t .bt i{background:#ff4d4d}
+.cv em{background:#3ddc84}
+.pop-yd.pos{color:#3ddc84}.pop-yd.neg{color:#ff4d4d}
+/* Flagge */
+.flagx{position:absolute;left:0;top:70%;animation:fx1 .8s cubic-bezier(.3,.7,.4,1) both}
+.flagy{animation:fy1 .8s both}
+.flagy svg{animation:fspin .8s linear both;filter:drop-shadow(0 12px 20px #000a)}
+@keyframes fx1{from{transform:translateX(-10vw)}to{transform:translateX(46vw)}}
+@keyframes fy1{0%{transform:translateY(0);animation-timing-function:ease-out}45%{transform:translateY(-48vh);animation-timing-function:ease-in}100%{transform:translateY(-8vh)}}
+@keyframes fspin{from{transform:rotate(-200deg) scale(.6)}to{transform:rotate(380deg) scale(1.1)}}
+.pop[data-k=pen] .stamp b{animation:pIn .4s .7s cubic-bezier(.2,1.5,.4,1) both;color:#f5c400}
+.pen{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center;background:#101413f2;border:1px solid #f5c40055;border-left:8px solid #f5c400;border-radius:22px;padding:18px 22px;margin-bottom:10px}
+.pen-flag svg{width:clamp(70px,12vh,110px);height:auto}
+#popBody.anim .pen-flag{animation:flagDrop .7s cubic-bezier(.3,1.4,.4,1) both}
+@keyframes flagDrop{from{transform:translateY(-60vh) rotate(-160deg)}}
+.pen-kick{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#d6ddd8}
+.pen-kick img{width:24px;height:24px}
+.pen-nm{font-family:"Barlow Condensed";font-weight:700;font-size:clamp(32px,5.5vh,56px);line-height:.95;text-transform:uppercase;color:#f5c400;margin:4px 0 0}
+.pen-de{font-size:15px;color:#fff;font-weight:600}
+.pen-ex{margin:8px 0 12px;font-size:15px;line-height:1.45;color:#d6ddd8;max-width:760px}
+.pen-facts{display:flex;flex-wrap:wrap;gap:10px}
+.pen-facts div{background:#ffffff0b;border-radius:12px;padding:8px 14px}
+.pen-facts span{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#9aa39d}
+.pen-facts b{font-family:"Barlow Condensed";font-size:clamp(22px,3.6vh,32px);line-height:1.05}
+.pen-facts b.bad{color:#ff4d4d}.pen-facts b.good{color:#3ddc84}
+.penchip{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:5px 12px;border-radius:10px;background:#f5c4001f;border:1px solid #f5c40066;font-size:13px;color:#ffe27a}
+.penchip svg{width:20px;height:auto}
+#popBody.anim .pen{animation:slideIn .45s .1s ease-out both}
+@media(max-width:760px){.pen{grid-template-columns:1fr}.ring2{width:76px;height:76px}.ring2 b{width:60px;height:60px;font-size:24px}.pop{padding:12px;place-items:start center}.hero2{grid-template-columns:1fr}.h-pic{min-height:170px}.h-pic img{max-width:230px}.h-info{padding:16px}.cmp-head,.cmp-row{gap:10px;grid-template-columns:72px 1fr 1fr}.oc{grid-template-columns:72px 1fr}.oc img{width:72px;height:52px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1025,7 +1062,7 @@ function kindOf(p) {
   if (/sack/.test(t)) return 'sack';
   if (/fumble/.test(t)) return 'fum';
   if (/field goal|extra point|punt|kickoff|two-point|2pt/.test(t)) return 'kick';
-  if (/penalty/.test(t)) return 'pen';
+  if (/penalty/.test(t) || (/no play/i.test(p.text || '') && /penalty on/i.test(p.text || ''))) return 'pen';
   if (/pass|reception|incomplet/.test(t)) return 'pass';
   if (/rush/.test(t)) return 'rush';
   const a = p._ath || [];
@@ -1052,7 +1089,7 @@ function popHeadline(p) {
   if (/extra point|two-point|2pt/.test(t)) return {title: esc(p.type?.text || 'Extra Point'), sub: nm(f('Kicker')), td};
   if (/punt/.test(t)) return {title: 'Punt' + von(f('Punter')), td};
   if (/kickoff/.test(t)) return {title: 'Kickoff' + (nm(f('Returner')) ? `, Return <span>${esc(nm(f('Returner')))}</span>` : ''), td};
-  if (/penalty/.test(t)) return {title: 'Strafe', sub: (p.text || '').match(/PENALTY on ([^,]+)/i)?.[1] || '', td};
+  if (/penalty/.test(t) || (/no play/i.test(p.text || '') && /penalty on/i.test(p.text || ''))) { const x = parsePens(p)[0]; return {title: x ? `Flagge <span>${esc(x.de || x.name)}</span>` : 'Flagge', td}; }
   return {title: esc(p.type?.text || 'Spielzug'), td};
 }
 function popPlayers(p) {
@@ -1079,6 +1116,16 @@ function nowFor(role, p) {
   if (role === 'Tackle') return 'Tackle';
   if (role === 'Kicker') { const d = (p.text || '').match(/(\d+) yard field goal/i); return d ? d[1] + ' Yds FG' : 'Kick'; }
   return role;
+}
+function nowTone(role, p) {
+  const t = (p.type?.text || '').toLowerCase(), y = num(p.statYardage) ?? 0, td = isTD(p);
+  if (role === 'Receiver') return /incomplet/.test(t) ? 'bad' : td || y > 0 ? 'good' : y < 0 ? 'bad' : '';
+  if (role === 'Ballträger') return td || y > 0 ? 'good' : y < 0 ? 'bad' : '';
+  if (role === 'Quarterback') return /intercept|sack|incomplet|fumble/.test(t) ? 'bad' : td || y > 0 ? 'good' : y < 0 ? 'bad' : '';
+  if (['Sack', 'Interception', 'Forced Fumble', 'Block', 'Fumble-Recovery'].includes(role)) return 'good';
+  if (role === 'Tackle') return y <= 0 ? 'good' : '';
+  if (role === 'Kicker') return /no good|missed|blocked/.test(t + ' ' + (p.text || '').toLowerCase()) ? 'bad' : /good/.test(t) ? 'good' : '';
+  return '';
 }
 const fmtBig = v => typeof v === 'number' ? (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('de-DE') : fmtN(v)) : String(v ?? '');
 // Vergleich: dieses Spiel gegen seinen Schnitt pro Spiel + Saisonsummen
@@ -1124,8 +1171,7 @@ function quotesFor(role, p, cats, d) {
   const rows = d ? seasonRows(d.stats) : [];
   const v = (c, n) => sv(rows, c, n);
   const Q = [];
-  const add = (label, val, sub, now) => { if (val != null && isFinite(val)) Q.push({label, val, sub, now}); };
-  const nowOf = (a, b) => b > 0 ? `Heute ${a} von ${b} · ${fmtP(a / b * 100)}` : '';
+  const add = (label, val, sub, now, neg) => { if (val != null && isFinite(val)) Q.push({label, val, sub, neg: !!neg, nowA: now?.[0], nowB: now?.[1]}); };
   if (role === 'Kicker') {
     const dist = +(((p.text || '').match(/(\d+) yard field goal/i) || [])[1] || 0);
     if (dist) {
@@ -1135,27 +1181,27 @@ function quotesFor(role, p, cats, d) {
       if (pr) add(`Trifft aus ${lbl}`, pct(pr[0], pr[1]), `${pr[0]} von ${pr[1]} diese Saison`);
     }
     const fg = pair(svRaw(rows, 'kicking', 'fieldGoalsMade-fieldGoalAttempts')), td = pair(gsRaw(cats, 'kicking', 'fieldGoalsMade/fieldGoalAttempts'));
-    if (fg) add('Field-Goal-Quote', pct(fg[0], fg[1]), `${fg[0]} von ${fg[1]} diese Saison`, td ? nowOf(td[0], td[1]) : '');
+    if (fg) add('Field-Goal-Quote', pct(fg[0], fg[1]), `${fg[0]} von ${fg[1]} diese Saison`, td);
     const xm = v('kicking', 'extraPointsMade'), xa = v('kicking', 'extraPointAttempts');
     if (xa) add('Extra-Point-Quote', pct(xm, xa), `${xm} von ${xa}`);
   } else if (role === 'Receiver') {
     const rec = v('receiving', 'receptions'), tgt = v('receiving', 'receivingTargets');
-    add('Fängt den Ball', pct(rec, tgt), `${rec} von ${tgt} Zuspielen`, nowOf(gs(cats, 'receiving', 'receptions') ?? 0, gs(cats, 'receiving', 'receivingTargets') ?? 0));
+    add('Fängt den Ball', pct(rec, tgt), `${rec} von ${tgt} Zuspielen`, [gs(cats, 'receiving', 'receptions') ?? 0, gs(cats, 'receiving', 'receivingTargets') ?? 0]);
     add('Catch bringt First Down', pct(v('receiving', 'receivingFirstDowns'), rec), 'pro Catch, Saison');
     add('Catch wird Touchdown', pct(v('receiving', 'receivingTouchdowns'), rec), 'pro Catch, Saison');
   } else if (role === 'Quarterback') {
-    const c = v('passing', 'completions'), a = v('passing', 'passingAttempts'), t = pair(gsRaw(cats, 'passing', 'completions/passingAttempts'));
-    add('Pass kommt an', pct(c, a), `${c} von ${a} diese Saison`, t ? nowOf(t[0], t[1]) : '');
+    const c = v('passing', 'completions'), a = v('passing', 'passingAttempts');
+    add('Pass kommt an', pct(c, a), `${c} von ${a} diese Saison`, pair(gsRaw(cats, 'passing', 'completions/passingAttempts')));
     add('Pass wird Touchdown', pct(v('passing', 'passingTouchdowns'), a), 'pro Wurf, Saison');
-    add('Pass wird abgefangen', pct(v('passing', 'interceptions'), a), 'pro Wurf, Saison');
+    add('Pass wird abgefangen', pct(v('passing', 'interceptions'), a), 'pro Wurf, Saison', null, true);
   } else if (role === 'Ballträger') {
     const a = v('rushing', 'rushingAttempts');
     add('Lauf bringt First Down', pct(v('rushing', 'rushingFirstDowns'), a), 'pro Lauf, Saison');
     add('Lauf wird Touchdown', pct(v('rushing', 'rushingTouchdowns'), a), 'pro Lauf, Saison');
-    add('Fumble pro Lauf', pct(v('rushing', 'rushingFumbles'), a), 'Saison');
+    add('Fumble pro Lauf', pct(v('rushing', 'rushingFumbles'), a), 'Saison', null, true);
   } else if (role === 'Punter') {
     add('Punt landet in der 20', v('punting', 'puntsInside20Pct'), 'Saison');
-    add('Touchback', v('punting', 'touchbackPct'), 'Saison');
+    add('Touchback', v('punting', 'touchbackPct'), 'Saison', null, true);
   }
   return Q.slice(0, 3);
 }
@@ -1165,22 +1211,28 @@ function teamQuotes(p) {
   const st = Object.fromEntries((t.statistics || []).map(x => [x.name, x.displayValue]));
   const ab = t.team?.abbreviation || '';
   const Q = [], down = p.start?.down, ytg = p.start?.yardsToEndzone;
-  const add = (label, raw) => { const pr = pair(raw); if (pr && pr[1]) Q.push({label, val: pct(pr[0], pr[1]), sub: `${pr[0]} von ${pr[1]} heute`}); };
-  if (down === 3) add(`${ab} schafft 3rd Downs`, st.thirdDownEff);
-  if (down === 4) add(`${ab} schafft 4th Downs`, st.fourthDownEff);
-  if (ytg != null && ytg <= 20) add(`${ab} punktet in der Red Zone`, st.redZoneAttempts);
+  const add = (label, raw, ok) => { const pr = pair(raw); if (pr && pr[1]) { const val = pct(pr[0], pr[1]); Q.push({label, val, sub: `${pr[0]} von ${pr[1]} heute`, tone: val >= ok ? 'good' : 'bad'}); } };
+  if (down === 3) add(`${ab} schafft 3rd Downs`, st.thirdDownEff, 40);
+  if (down === 4) add(`${ab} schafft 4th Downs`, st.fourthDownEff, 50);
+  if (ytg != null && ytg <= 20) add(`${ab} punktet in der Red Zone`, st.redZoneAttempts, 55);
   return Q;
 }
-const qHTML = (Q, cls = 'quo') => Q.length ? `<div class="${cls}">${Q.map((q, i) => `<div class="q" style="--i:${i}"><div class="ring2" style="--p:${q.val.toFixed(1)};--i:${i}"><b>${esc(String(Math.round(q.val)))}<small>%</small></b></div><div><span class="ql">${esc(q.label)}</span><span class="qs">${esc(q.sub || '')}</span>${q.now ? `<span class="qn">${esc(q.now)}</span>` : ''}</div></div>`).join('')}</div>` : '';
+const qHTML = (Q, cls = 'quo') => Q.length ? `<div class="${cls}">${Q.map((q, i) => {
+  const tone = q.tone || (q.neg ? 'bad' : 'good');
+  let now = '';
+  if (q.nowB > 0) { const np = q.nowA / q.nowB * 100, better = q.neg ? np <= q.val : np >= q.val; now = `<span class="qn ${better ? 'good' : 'bad'}">Heute ${q.nowA} von ${q.nowB} · ${fmtP(np)}</span>`; }
+  return `<div class="q" style="--i:${i}"><div class="ring2 ${tone}" style="--p:${q.val.toFixed(1)};--i:${i}"><b>${esc(String(Math.round(q.val)))}<small>%</small></b></div><div><span class="ql">${esc(q.label)}</span><span class="qs">${esc(q.sub || '')}</span>${now}</div></div>`;
+}).join('')}</div>` : '';
 function heroCard(a, p, d) {
   const x = S.athletes.get(a.id) || {name: 'Spieler', head: headUrl(a.id)};
   const team = S.teams[x.teamId] || {};
   const isDef = DEF_ROLES.has(a.role);
   const {R, T} = cmpFor(a.role, gameStats(a.id), d);
   const rows = R.map(([l, t, av], i) => {
-    const m = Math.max(t || 0, av || 0, 0.1) * 1.12, above = av != null && t > av && t > 0;
-    return `<div class="cmp-row" style="--i:${i}"><span class="cl">${esc(l)}</span>
-      <div class="cv t"><b>${esc(fmtN(t))}</b>${above ? '<em>über Schnitt</em>' : ''}<span class="bt"><i style="width:${(t || 0) / m * 100}%;--i:${i}"></i></span></div>
+    const m = Math.max(t || 0, av || 0, 0.1) * 1.12, badStat = /^(INT|Fumbles?)$/.test(l) && a.role !== 'Interception' && !DEF_ROLES.has(a.role), above = av != null && t > av && t > 0;
+    const tone = badStat ? (t > 0 ? 'bad' : '') : above ? 'good' : '';
+    return `<div class="cmp-row ${tone}" style="--i:${i}"><span class="cl">${esc(l)}</span>
+      <div class="cv t"><b>${esc(fmtN(t))}</b>${above && !badStat ? '<em>über Schnitt</em>' : ''}<span class="bt"><i style="width:${(t || 0) / m * 100}%;--i:${i}"></i></span></div>
       <div class="cv a"><b>${av == null ? (d ? '–' : '…') : esc(fmtN(av))}</b><span class="bt"><i style="width:${(av || 0) / m * 100}%;--i:${i}"></i></span></div></div>`;
   }).join('');
   return `<div class="hero2" style="--tc:${team.color ? '#' + esc(team.color) : '#666'}">
@@ -1189,7 +1241,7 @@ function heroCard(a, p, d) {
       <div class="h-side ${isDef ? 'def' : ''}">${isDef ? 'Defense' : 'Offense'} · ${esc(a.role)}</div>
       <div class="h-top" style="--d:.05s"><div><div class="h-nm">${esc(x.name)}</div>
       <div class="h-sub">${esc(x.pos || '')}${x.jersey ? ' · #' + esc(x.jersey) : ''} · ${esc(team.displayName || x.team || '')}</div></div>
-      <div class="h-now"><span>Dieser Spielzug</span><b>${esc(nowFor(a.role, p))}</b></div></div>
+      <div class="h-now ${nowTone(a.role, p)}"><span>Dieser Spielzug</span><b>${esc(nowFor(a.role, p))}</b></div></div>
       ${qHTML(quotesFor(a.role, p, gameStats(a.id), d))}
       ${R.length ? `<div class="cmp2"><div class="cmp-head"><span></span><span class="t">Dieses Spiel</span><span>Sein Schnitt<small>pro Spiel, Saison ${esc(S.season || '')}</small></span></div>${rows}</div>` : ''}
       ${T.length ? `<div class="ssn" style="--d:.9s"><span>Saison ${esc(S.season || '')} gesamt</span>${T.map(([l, v]) => `<b>${esc(fmtBig(v))} <small>${esc(l)}</small></b>`).join('')}</div>` : (d ? '' : '<div class="ssn"><span>Saison</span><small>lade …</small></div>')}
@@ -1203,10 +1255,82 @@ function otherCard(a, p, d, i) {
   return `<div class="oc" style="--tc:${team.color ? '#' + esc(team.color) : '#666'};--i:${i}"><img src="${esc(x.head)}" alt="" ${imgErr}><div>
     <div class="h-side ${isDef ? 'def' : ''}">${isDef ? 'Defense' : 'Offense'} · ${esc(a.role)}</div>
     <div class="oc-nm">${esc(x.name)}</div>
-    <div class="oc-now">${esc(nowFor(a.role, p))}</div>
-    ${(() => { const q = quotesFor(a.role, p, gameStats(a.id), d)[0]; return q ? `<div class="oc-q"><b>${esc(fmtP(q.val))}</b> ${esc(q.label)}</div>` : ''; })()}
+    <div class="oc-now ${nowTone(a.role, p)}">${esc(nowFor(a.role, p))}</div>
+    ${(() => { const q = quotesFor(a.role, p, gameStats(a.id), d)[0]; return q ? `<div class="oc-q"><b class="${q.neg ? 'bad' : 'good'}">${esc(fmtP(q.val))}</b> ${esc(q.label)}</div>` : ''; })()}
     ${R.slice(0, 2).map(([l, t, av]) => `<div class="oc-c">${esc(l)}: heute <b>${esc(fmtN(t))}</b> · Schnitt <b class="a">${av == null ? (d ? '–' : '…') : esc(fmtN(av))}</b></div>`).join('')}
   </div></div>`;
+}
+
+// Flaggen: erkennen, übersetzen, erklären
+const FLAG = '<svg width="90" height="90" viewBox="0 0 90 90" aria-hidden="true"><path d="M40 6c10 8 22-6 38 2-4 14-2 26 4 40-16-8-28 6-38-2z" fill="#f5c400" stroke="#b38f00" stroke-width="2"/><circle cx="40" cy="44" r="9" fill="#f5c400" stroke="#b38f00" stroke-width="2"/><path d="M36 52c-6 10-14 18-26 30M44 52c2 10 0 20-6 32" stroke="#f5c400" stroke-width="7" stroke-linecap="round" fill="none"/></svg>';
+const PEN_DE = [
+  [/false start/i, 'Fehlstart', 'Ein Spieler der Offense hat sich vor dem Snap bewegt.'],
+  [/defensive offside|^offside/i, 'Abseits der Defense', 'Ein Verteidiger stand beim Snap schon in der neutralen Zone.'],
+  [/encroachment/i, 'Encroachment', 'Ein Verteidiger hat vor dem Snap einen Gegner berührt.'],
+  [/neutral zone infraction/i, 'Neutrale Zone verletzt', 'Ein Verteidiger ist vor dem Snap in die neutrale Zone gelaufen und hat einen Angreifer reagieren lassen.'],
+  [/delay of game/i, 'Spielverzögerung', 'Der Ball wurde nicht gesnappt, bevor die Play Clock abgelaufen ist.'],
+  [/offensive holding/i, 'Halten (Offense)', 'Ein Angreifer hat einen Verteidiger festgehalten, um ihn zu blocken.'],
+  [/defensive holding/i, 'Halten (Defense)', 'Ein Verteidiger hat einen Gegner festgehalten. Gibt zusätzlich ein automatisches First Down.'],
+  [/holding/i, 'Halten', 'Ein Spieler hat einen Gegner unerlaubt festgehalten.'],
+  [/defensive pass interference/i, 'Pass Interference (Defense)', 'Ein Verteidiger hat den Receiver regelwidrig am Fangen gehindert. Ball an der Fehlerstelle plus First Down.'],
+  [/offensive pass interference/i, 'Pass Interference (Offense)', 'Der Receiver hat den Verteidiger weggestoßen oder behindert, um frei zu werden.'],
+  [/illegal contact/i, 'Unerlaubter Kontakt', 'Ein Verteidiger hat den Receiver mehr als 5 Yards hinter der Linie berührt. Gibt ein automatisches First Down.'],
+  [/roughing the passer/i, 'Roughing the Passer', 'Unerlaubter Hit gegen den Quarterback, nachdem er geworfen hat. 15 Yards plus First Down.'],
+  [/roughing the kicker/i, 'Roughing the Kicker', 'Der Kicker wurde nach dem Kick umgerannt. 15 Yards plus First Down.'],
+  [/running into the kicker/i, 'Kicker angelaufen', 'Der Kicker wurde leicht berührt. Mildere Variante von Roughing.'],
+  [/unnecessary roughness/i, 'Unnötige Härte', 'Zu harter oder überflüssiger Kontakt, oft nach dem Pfiff oder gegen einen wehrlosen Spieler.'],
+  [/unsportsmanlike/i, 'Unsportliches Verhalten', 'Unsportliches Verhalten, zum Beispiel Provozieren oder Diskutieren.'],
+  [/taunting/i, 'Provozieren', 'Ein Spieler hat den Gegner verhöhnt oder provoziert.'],
+  [/face ?mask/i, 'Face Mask', 'Ein Spieler hat am Gesichtsgitter des Gegners gezogen.'],
+  [/horse collar/i, 'Horse Collar Tackle', 'Tackle durch Reißen am hinteren Kragen. Gefährlich, deshalb verboten.'],
+  [/intentional grounding/i, 'Absichtlich weggeworfen', 'Der Quarterback hat den Ball ins Nichts geworfen, um einen Sack zu vermeiden. Down geht verloren.'],
+  [/illegal block in the back/i, 'Block in den Rücken', 'Ein Spieler wurde unerlaubt von hinten geblockt.'],
+  [/clipping/i, 'Clipping', 'Block von hinten auf Höhe der Beine. Verletzungsgefahr.'],
+  [/chop block/i, 'Chop Block', 'Ein Verteidiger wurde gleichzeitig hoch und tief geblockt.'],
+  [/too many men|12 men/i, 'Zu viele Spieler', 'Beim Snap standen 12 statt 11 Spieler auf dem Feld.'],
+  [/illegal formation/i, 'Falsche Formation', 'Die Offense stand beim Snap nicht regelgerecht aufgestellt.'],
+  [/illegal shift/i, 'Unerlaubter Shift', 'Mehrere Angreifer haben sich vor dem Snap gleichzeitig bewegt.'],
+  [/illegal motion/i, 'Unerlaubte Bewegung', 'Ein Angreifer war beim Snap in Bewegung Richtung Line of Scrimmage.'],
+  [/illegal use of hands/i, 'Hände im Gesicht', 'Ein Spieler hat mit den Händen ins Gesicht oder an den Helm des Gegners gegriffen.'],
+  [/ineligible downfield/i, 'Lineman zu weit vorne', 'Ein Offensive Lineman war beim Pass schon zu weit Richtung Endzone gelaufen.'],
+  [/illegal forward pass/i, 'Unerlaubter Vorwärtspass', 'Der Pass wurde hinter der Line of Scrimmage geworfen oder es war schon der zweite Vorwärtspass.'],
+  [/tripping/i, 'Beinstellen', 'Ein Spieler hat dem Gegner ein Bein gestellt.'],
+  [/lowering the head|use of helmet/i, 'Helm als Waffe', 'Ein Spieler hat mit gesenktem Kopf und dem Helm voran getroffen.'],
+  [/kick catch interference|fair catch interference/i, 'Fang behindert', 'Der Returner wurde beim Fangen des Kicks behindert.'],
+  [/illegal substitution/i, 'Falscher Wechsel', 'Beim Wechsel wurden die Regeln nicht eingehalten.'],
+  [/leverage|leaping/i, 'Leverage', 'Ein Spieler hat sich bei einem Kick auf Mitspieler gestützt, um höher zu springen.'],
+  [/defensive 12|illegal contact/i, 'Unerlaubter Kontakt', 'Unerlaubter Kontakt der Defense.']
+];
+const AUTO_FD = /defensive holding|defensive pass interference|illegal contact|roughing|face ?mask|unnecessary roughness|horse collar/i;
+function parsePens(p) {
+  const t = p.text || '', out = [];
+  const re = /PENALTY on ([A-Z]{2,4})(?:-([^,]+))?,\s*([^,]+?),\s*(?:(\d+)\s*yards?|(declined)|(offsetting))/gi;
+  let m;
+  while ((m = re.exec(t))) {
+    const name = m[3].trim(), de = PEN_DE.find(([r]) => r.test(name));
+    const team = S.teams[Object.keys(S.teams).find(k => S.teams[k]?.abbreviation === m[1])] || {abbreviation: m[1]};
+    out.push({team, player: (m[2] || '').trim(), name, de: de?.[1] || '', ex: de?.[2] || 'Regelverstoß, die Schiedsrichter haben die Flagge geworfen.', yards: m[4] ? +m[4] : null, declined: !!m[5], offsetting: !!m[6] || /offsetting/i.test(t), noPlay: /no play/i.test(t), autoFD: AUTO_FD.test(name)});
+  }
+  return out;
+}
+function penHTML(p) {
+  return parsePens(p).map(x => {
+    const offId = String(p.start?.team?.id || p._drive?.team?.id || '');
+    const onOffense = String(x.team.id || '') === offId;
+    const facts = [
+      x.declined ? ['Strafe', 'abgelehnt', 'good'] : x.offsetting ? ['Strafe', 'hebt sich auf', ''] : x.yards != null ? ['Strafe', `${x.yards} Yards`, 'bad'] : null,
+      x.player ? ['Spieler', x.player, ''] : null,
+      x.noPlay && !x.declined ? ['Folge', 'Spielzug zählt nicht', ''] : null,
+      x.autoFD && !onOffense && !x.declined ? ['Folge', 'Automatisches First Down', ''] : null,
+      x.team.abbreviation ? ['Gegen', `${x.team.abbreviation} ${onOffense ? '(Offense)' : '(Defense)'}`, 'bad'] : null
+    ].filter(Boolean);
+    return `<div class="pen"><div class="pen-flag">${FLAG}</div><div>
+      <div class="pen-kick">Flagge gegen ${x.team.abbreviation ? `<img src="${esc(logoUrl(x.team))}" alt="" ${imgErr}>${esc(x.team.abbreviation)}` : ''}</div>
+      <div class="pen-nm">${esc(x.de || x.name)}</div>${x.de && x.de !== x.name ? `<div class="pen-de">${esc(x.name)}</div>` : ''}
+      <p class="pen-ex">${esc(x.ex)}</p>
+      <div class="pen-facts">${facts.map(([l, v, c]) => `<div><span>${esc(l)}</span><b class="${c}">${esc(v)}</b></div>`).join('')}</div>
+    </div></div>`;
+  }).join('');
 }
 function renderPopBody(p, anim) {
   const body = $('#popBody');
@@ -1214,7 +1338,9 @@ function renderPopBody(p, anim) {
   const k = kindOf(p), h = popHeadline(p), y = num(p.statYardage);
   const showY = y !== null && !h.short && !/kickoff|penalty|extra point|field goal|punt|incomplet|timeout/i.test(p.type?.text || '');
   const off = S.teams[String(p.start?.team?.id || p._drive?.team?.id || '')] || {};
-  const players = h.short ? [] : popPlayers(p);
+  const isPen = k === 'pen';
+  const players = h.short || isPen ? [] : popPlayers(p);
+  const pens = parsePens(p);
   let missing = false;
   const hero = players[0] ? heroCard(players[0], p, S.athRes.get(players[0].id)) : '';
   const others = players.slice(1).map((a, i) => otherCard(a, p, S.athRes.get(a.id), i)).join('');
@@ -1224,7 +1350,7 @@ function renderPopBody(p, anim) {
       <div class="pop-line"><div class="pop-title">${h.title}</div>
       ${showY ? `<div class="pop-yd ${y > 0 ? 'pos' : y < 0 ? 'neg' : ''}">${y > 0 ? '+' : ''}${esc(y)} Yards</div>` : ''}
       ${h.sub ? `<div class="pop-sub">${esc(h.sub)}</div>` : ''}</div>
-    </div>${(() => { const tq = qHTML(teamQuotes(p), 'tq'), side = tq + (others ? `<div class="others">${others}</div>` : '');
+    </div>${isPen ? penHTML(p) : pens.length ? `<div class="penchip">${FLAG}Flagge: ${esc(pens.map(x => (x.de || x.name) + ' gegen ' + x.team.abbreviation + (x.declined ? ', abgelehnt' : x.yards != null ? ', ' + x.yards + ' Yards' : '')).join(' · '))}</div>` : ''}${(() => { const tq = qHTML(teamQuotes(p), 'tq'), side = tq + (others ? `<div class="others">${others}</div>` : '');
       return hero || side ? `<div class="pop-grid ${side && hero ? '' : 'one'}">${hero}${side ? `<div class="side">${side}</div>` : ''}</div>` : ''; })()}<p class="pop-txt" title="${esc(p.text)}">${esc(p.text)}</p>`;
   return missing;
 }
@@ -1237,6 +1363,7 @@ function showPop(p, soft) {
   let fx = '';
   if (k === 'rush') fx += Array.from({length: 10}, (_, i) => `<i class="streak" style="top:${(6 + i * 9 + Math.random() * 5).toFixed(1)}%;width:${(30 + Math.random() * 45).toFixed(0)}vw;animation-delay:${(Math.random() * .3).toFixed(2)}s"></i>`).join('');
   if (k === 'pass') fx += `<div class="ballx"><div class="bally">${BALL}</div></div>`;
+  if (k === 'pen') fx += `<div class="flagx"><div class="flagy">${FLAG.replace('width="90" height="90"', 'width="150" height="150"')}</div></div>`;
   if (k === 'int' || k === 'sack' || k === 'fum') fx += '<div class="flash"></div>';
   if (td || k === 'sack') fx += '<div class="ring"></div><div class="ring r2"></div>';
   fx += `<div class="stamp"><div><b>${esc(kindWord(k, p))}</b>${sub ? `<i>${sub}</i>` : ''}${td ? '<i class="tds">Touchdown</i>' : ''}</div></div>`;
