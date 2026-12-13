@@ -168,10 +168,14 @@ body.blind .wrap{filter:blur(18px);pointer-events:none;user-select:none}
 #syncClock:focus{border-color:var(--acc);outline:none}
 .mact{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:12px}
 .mact .btn{justify-content:center;height:52px}
-.fine{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.fine{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:4px 0 6px}
+.lagbig{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:8px 0 14px}
+.lagbig b{font-family:"Barlow Condensed";font-size:96px;font-weight:700;line-height:1}
+.lagbig span{font-size:15px;color:var(--mute)}
+@media(max-width:520px){.fine{grid-template-columns:repeat(3,1fr)}}
 .fine .cur{margin-right:auto;color:var(--ink)}
 .fine .cur b{font-family:"Barlow Condensed";font-size:22px}
-.fine button{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:13px}
+.fine button{height:46px;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:13px}
 .serr{color:#e8251a;font-size:13px;min-height:18px;margin-top:6px}
 .mid .vto{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:#e8251a;color:#fff;padding:1px 8px;border-radius:6px}
 .mid .vto[hidden]{display:none}
@@ -392,7 +396,7 @@ body.blind .wrap{filter:blur(18px);pointer-events:none;user-select:none}
     <h1>NFL <span>Live</span>-Ticker</h1>
     <select id="game" aria-label="Spiel auswählen"><option>Spiele werden geladen …</option></select>
     <input id="date" type="date" aria-label="Spieltag (Datum)">
-    <button class="btn sync" id="syncBtn" type="button" title="Sag dem Ticker, wo du im Stream gerade bist">Wo bist du? <b id="lagTxt">live</b></button>
+    <button class="btn sync" id="syncBtn" type="button" title="Stell ein, wie weit dein Stream hinter live ist">Verzögerung <b id="lagTxt">live</b></button>
     <button class="btn on" id="popBtn" type="button" title="Jeder neue Spielzug erscheint groß als Pop-up">Pop-ups an</button>
     <button class="btn on" id="follow" type="button" title="Spotlight springt automatisch zum neuesten Spielzug"><span class="live-dot"></span> Live folgen</button>
   </header>
@@ -427,25 +431,20 @@ body.blind .wrap{filter:blur(18px);pointer-events:none;user-select:none}
       <div id="teamstats" class="ts"><div class="note">Noch keine Teamstatistik.</div></div>
     </section>
   </main>
-  <footer>Daten: öffentliche ESPN-Schnittstelle, Abfrage jede Sekunde während des Spiels. Mit „Wo bist du?“ läuft der Ticker genau so weit hinter dem Live-Stand her wie dein Stream, auch bei Timeouts. Spielernamen werden aus dem Spielzugtext erkannt, bei Namensgleichheit kann die Zuordnung danebenliegen.</footer>
+  <footer>Daten: öffentliche ESPN-Schnittstelle, Abfrage jede Sekunde während des Spiels. Mit „Verzögerung“ läuft der Ticker genau so weit hinter dem Live-Stand her wie dein Stream, auch bei Timeouts. Spielernamen werden aus dem Spielzugtext erkannt, bei Namensgleichheit kann die Zuordnung danebenliegen.</footer>
 </div>
 
 <div id="sync" class="modal" hidden>
   <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="syncT">
-    <h2 id="syncT">Okay, wo sind wir gerade?</h2>
-    <p class="note">Tipp die Spieluhr ein, die du gerade im Stream siehst. Der Ticker zeigt dir dann alles erst, wenn es bei dir passiert, und hält die Uhr bei Timeouts an.</p>
-    <div class="qsel" id="qsel">
-      <button type="button" data-q="1">Q1</button><button type="button" data-q="2">Q2</button><button type="button" data-q="3">Q3</button><button type="button" data-q="4">Q4</button><button type="button" data-q="5">OT</button>
-    </div>
-    <input id="syncClock" type="text" inputmode="numeric" placeholder="7:30" autocomplete="off" aria-label="Spieluhr bei dir">
-    <div class="serr" id="serr"></div>
-    <div class="mact">
-      <button class="btn on" id="syncGo" type="button">So weit bin ich</button>
-      <button class="btn" id="syncLive" type="button">Ich schaue live</button>
-    </div>
+    <h2 id="syncT">Wie weit bist du hinter live?</h2>
+    <p class="note">Stell ein, wie viele Sekunden dein Stream hinterherhängt. Der Ticker zeigt dir alles erst, wenn es bei dir passiert.</p>
+    <div class="lagbig"><b id="lagCur">0</b><span>Sekunden</span></div>
     <div class="fine">
-      <span class="cur">Versatz <b id="lagCur">0 s</b></span>
-      <button type="button" data-d="-5">5 s früher</button><button type="button" data-d="-1">1 s früher</button><button type="button" data-d="1">1 s später</button><button type="button" data-d="5">5 s später</button>
+      <button type="button" data-d="-10">10 s früher</button><button type="button" data-d="-5">5 s früher</button><button type="button" data-d="-1">1 s früher</button><button type="button" data-d="1">1 s später</button><button type="button" data-d="5">5 s später</button><button type="button" data-d="10">10 s später</button>
+    </div>
+    <div class="mact">
+      <button class="btn on" id="syncGo" type="button">Fertig</button>
+      <button class="btn" id="syncLive" type="button">Ich schaue live</button>
     </div>
   </div>
 </div>
@@ -720,9 +719,9 @@ function isVis(p, vt) {
   if (a === undefined) return false;
   if (a > 0) return a <= vt;
   // Spielzüge, die beim Öffnen schon da waren
-  if (!S.delay || vt >= S.loadT || !S.sync) return true;
-  const P = p.period?.number || 0, sec = clkSec(p.clock?.displayValue);
-  return P < S.sync.P || (P === S.sync.P && sec > S.sync.sec + 3);
+  if (!S.delay || vt >= S.loadT) return true;
+  const wc = Date.parse(p.wallclock || '');
+  return isNaN(wc) ? true : wc + 10000 <= vt;
 }
 
 // Spieluhr zum Zeitpunkt vt (läuft nur, wenn sie auch live gelaufen ist)
@@ -767,6 +766,7 @@ function computeDelay(P, sec) {
 
 function setDelay(ms) {
   S.delay = Math.max(0, Math.round(ms));
+  store('nflDelay', String(S.delay));
   S.quiet = true;
   updLag();
   viewTick(true);
@@ -774,7 +774,7 @@ function setDelay(ms) {
 function updLag() {
   const s = Math.round(S.delay / 1000);
   $('#lagTxt').textContent = s ? s + ' s zurück' : 'live';
-  $('#lagCur').textContent = s + ' s';
+  $('#lagCur').textContent = s;
 }
 
 /* ---------- Ansicht (läuft alle 200 ms) ---------- */
@@ -1389,40 +1389,17 @@ function showPop(p, soft) {
 }
 function hidePop() { $('#pop').hidden = true; S.popId = null; S.popStage = 0; }
 
-/* ---------- „Wo bist du?“ ---------- */
-let selQ = 1;
+/* ---------- „Wie weit bist du hinter live?“ ---------- */
 function openSync(initial) {
   S.asked = true; S.syncOpen = true;
-  if (initial) document.body.classList.add('blind');
-  const per = S.cp[S.cp.length - 1]?.period || 1;
-  selQ = S.sync?.P || per || 1;
-  document.querySelectorAll('#qsel button').forEach(b => b.classList.toggle('on', +b.dataset.q === selQ));
-  $('#serr').textContent = '';
-  $('#syncClock').value = '';
+  if (initial) { document.body.classList.add('blind'); const saved = +(store('nflDelay') || 0); if (saved) setDelay(saved); }
+  updLag();
   $('#sync').hidden = false;
-  setTimeout(() => $('#syncClock').focus(), 50);
+  setTimeout(() => $('#syncGo').focus(), 50);
 }
-function closeSync() { $('#sync').hidden = true; S.syncOpen = false; document.body.classList.remove('blind'); }
-function parseClock(v) {
-  const s = String(v || '').trim().replace(/[.,\s]/g, ':');
-  let m = s.match(/^(\d{1,2}):(\d{1,2})$/);
-  if (m) return +m[1] * 60 + +m[2];
-  m = s.match(/^(\d{1,4})$/);
-  if (m) { const d = m[1]; if (d.length <= 2) return +d * 60; return +d.slice(0, -2) * 60 + +d.slice(-2); }
-  return null;
-}
-$('#qsel').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; selQ = +b.dataset.q; document.querySelectorAll('#qsel button').forEach(x => x.classList.toggle('on', x === b)); });
-function doSync() {
-  const sec = parseClock($('#syncClock').value);
-  const max = selQ > 4 ? 600 : 900;
-  if (sec == null || sec > max) { $('#serr').textContent = 'Bitte so eintippen: 7:30 oder 730'; return; }
-  S.sync = {t: Date.now(), P: selQ, sec};
-  closeSync();
-  setDelay(computeDelay(selQ, sec));
-}
-$('#syncGo').addEventListener('click', doSync);
-$('#syncClock').addEventListener('keydown', e => { if (e.key === 'Enter') doSync(); });
-$('#syncLive').addEventListener('click', () => { S.sync = null; closeSync(); setDelay(0); });
+function closeSync() { $('#sync').hidden = true; S.syncOpen = false; document.body.classList.remove('blind'); S.quiet = true; }
+$('#syncGo').addEventListener('click', closeSync);
+$('#syncLive').addEventListener('click', () => { setDelay(0); closeSync(); });
 document.querySelector('.fine').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) setDelay(S.delay + +b.dataset.d * 1000); });
 $('#syncBtn').addEventListener('click', () => openSync(false));
 
@@ -1457,7 +1434,7 @@ $('#follow').addEventListener('click', () => {
 const updPopBtn = () => { const b = $('#popBtn'); b.classList.toggle('on', S.popOn); b.textContent = S.popOn ? 'Pop-ups an' : 'Pop-ups aus'; };
 $('#popBtn').addEventListener('click', () => { S.popOn = !S.popOn; store('nflPop', S.popOn ? '1' : '0'); updPopBtn(); if (!S.popOn) hidePop(); });
 $('#pop').addEventListener('click', e => { if (e.target.closest('#popX') || !e.target.closest('.pop-in')) hidePop(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#sync').hidden) { if (document.body.classList.contains('blind')) { S.sync = null; setDelay(0); } closeSync(); } else hidePop(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#sync').hidden) { closeSync(); } else hidePop(); } });
 $('#filters').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; S.filter = b.dataset.f; document.querySelectorAll('#filters .chip').forEach(c => c.classList.toggle('on', c === b)); renderFeed(); });
 $('#game').addEventListener('change', e => loadGame(e.target.value));
 $('#date').addEventListener('change', async e => { try { const ev = await loadScoreboard(e.target.value); if (ev.length) loadGame(pickDefaultFrom(ev)); } catch (err) { showErr('Spielplan konnte nicht geladen werden.'); } });
