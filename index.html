@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFL Live-Ticker</title>
+<meta name="description" content="Live-Ticker für NFL-Spiele mit Spielerkarte zu jedem Spielzug: Stats aus dem laufenden Spiel und der Saison.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef0ec,#101312);--panel:light-dark(#ffffff,#181c1b);--panel2:light-dark(#f5f6f3,#1f2423);
+--ink:light-dark(#121513,#eef1ee);--mute:light-dark(#5d655f,#98a29b);--line:light-dark(#dde1db,#2a302e);
+--home:#E31837;--away:#FB4F14;--acc:#2fbf71;--score:#f5c400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num,.cond{font-family:"Barlow Condensed",Inter,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+img{display:block}
+.wrap{max-width:1320px;margin:0 auto;padding:0 16px}
+
+/* top bar */
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0}
+.top h1{font-size:26px;margin:0 auto 0 0;letter-spacing:.01em;line-height:1}
+.top h1 span{color:var(--acc)}
+.top select,.top input,.btn{height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 12px;font-size:15px}
+.top select{max-width:340px}
+.btn{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.btn.on{background:var(--acc);color:#04170c;border-color:var(--acc)}
+.live-dot{width:9px;height:9px;border-radius:50%;background:#e8251a;display:inline-block;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+
+/* scorebug */
+.bug{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;border-radius:16px;overflow:hidden;background:var(--panel);border:1px solid var(--line)}
+.side{display:flex;align-items:center;gap:14px;padding:16px 20px;color:#fff;position:relative}
+.side.away{background:var(--away)}
+.side.home{background:var(--home);flex-direction:row-reverse;text-align:right}
+.side img{width:64px;height:64px;filter:drop-shadow(0 2px 4px #0006);background:#fff2;border-radius:50%}
+.side .nm{font-family:"Barlow Condensed";font-size:clamp(20px,3vw,30px);font-weight:700;line-height:1}
+.side .rec{font-size:13px;opacity:.85}
+.side .sc{font-family:"Barlow Condensed";font-size:clamp(46px,7vw,76px);font-weight:700;line-height:1;margin-left:auto}
+.side.home .sc{margin-left:0;margin-right:auto}
+.side .ball{position:absolute;top:10px;font-size:12px;background:#0007;padding:2px 8px;border-radius:99px}
+.side.away .ball{right:12px}.side.home .ball{left:12px}
+.mid{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:10px 18px;min-width:150px;text-align:center;gap:2px}
+.mid .clk{font-family:"Barlow Condensed";font-size:32px;font-weight:700;line-height:1}
+.mid .st{font-size:13px;color:var(--mute)}
+.mid .dd{font-weight:600;font-size:14px;margin-top:4px;background:var(--score);color:#111;padding:2px 10px;border-radius:6px}
+.mid .rz{background:#e8251a;color:#fff}
+.wp{grid-column:1/-1;display:flex;height:26px;font-size:12px;font-weight:600;color:#fff}
+.wp div{display:flex;align-items:center;padding:0 10px;transition:width .6s}
+.wp .a{background:var(--away)}.wp .h{background:var(--home);justify-content:flex-end}
+.qs{grid-column:1/-1;display:flex;justify-content:center;gap:4px;padding:6px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);flex-wrap:wrap}
+.qs table{border-collapse:collapse}.qs td,.qs th{padding:1px 8px;text-align:center}.qs th{font-weight:500}
+@media(max-width:640px){.side{padding:12px;gap:8px}.side img{width:44px;height:44px}.side>div:not(.sc){display:none}.side .ball{font-size:0;padding:4px}.side .ball::first-letter{font-size:12px}.mid{min-width:96px;padding:8px}.mid .clk{font-size:24px}}
+
+/* layout */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;margin:16px 0 40px;align-items:start}
+#tick{grid-row:span 2}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}#tick{grid-row:auto}#spot{order:-1}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.ph{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ph h2{font-size:22px;margin:0 auto 0 0;line-height:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel2);border-radius:99px;padding:6px 12px;font-size:13px;min-height:34px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* ticker */
+#feed{max-height:calc(100vh - 120px);overflow:auto}
+@media(max-width:960px){#feed{max-height:none}}
+.drive{border-bottom:1px solid var(--line)}
+.dh{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel2);font-size:13px;position:sticky;top:0;z-index:1}
+.dh img{width:26px;height:26px}
+.dh b{font-family:"Barlow Condensed";font-size:17px}
+.dh .res{margin-left:auto;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--line)}
+.dh .res.td{background:var(--score);color:#111}
+.play{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;padding:10px 16px;border-top:1px solid var(--line);cursor:pointer;position:relative}
+.play:hover{background:var(--panel2)}
+.play.sel{background:color-mix(in srgb,var(--acc) 14%,var(--panel))}
+.play.sel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--acc)}
+.play.score{background:color-mix(in srgb,var(--score) 18%,var(--panel))}
+.play.fresh{animation:fresh 2.5s}
+@keyframes fresh{from{background:color-mix(in srgb,var(--acc) 45%,var(--panel))}}
+.pt{font-size:12px;color:var(--mute);line-height:1.3}
+.pt b{display:block;color:var(--ink);font-family:"Barlow Condensed";font-size:16px}
+.ptx{font-size:14px}
+.ptype{display:inline-block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--mute);margin-bottom:2px}
+.pp{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.pc{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:2px 10px 2px 2px;font-size:12px;cursor:pointer;min-height:30px}
+.pc img{width:26px;height:26px;border-radius:50%;object-fit:cover;background:var(--panel2)}
+.pc i{font-style:normal;color:var(--mute)}
+.yd{font-family:"Barlow Condensed";font-size:22px;font-weight:700;align-self:center;text-align:right;min-width:44px}
+.yd.pos{color:var(--acc)}.yd.neg{color:#e8251a}
+.empty{padding:30px 16px;color:var(--mute);text-align:center}
+
+/* spotlight */
+#spot{position:sticky;top:12px}
+@media(max-width:960px){#spot{position:static}}
+.playhead{padding:16px;border-bottom:1px solid var(--line)}
+.playhead .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mute);align-items:center}
+.tag{font-weight:700;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--panel2);color:var(--ink);text-transform:uppercase}
+.tag.big{background:var(--acc);color:#04170c}.tag.sc{background:var(--score);color:#111}
+.playhead p{margin:8px 0 0;font-size:17px;line-height:1.4}
+.who{display:flex;gap:8px;padding:12px 16px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.who button{flex:none;display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--panel2);border-radius:12px;padding:6px 12px 6px 6px;text-align:left;min-height:44px}
+.who button.on{border-color:var(--acc);background:var(--panel)}
+.who img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--panel)}
+.who small{display:block;color:var(--mute);font-size:12px;line-height:1.2}
+.who strong{font-size:14px;line-height:1.2}
+
+.card .hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:end;padding:16px 16px 0;background:var(--tc);color:#fff}
+.card .hs{width:150px;height:110px;object-fit:cover;object-position:top}
+.card .jn{font-family:"Barlow Condensed";font-weight:700;font-size:clamp(34px,5vw,48px);line-height:1;color:#fff}
+.card .jn small{font-size:.5em;opacity:.8;margin-left:6px}
+.card .bio{font-size:13px;color:#fffd;padding:4px 0 12px}
+.card .bio b{color:#fff}
+.sec{padding:14px 16px;border-top:1px solid var(--line)}
+.sec h3{margin:0 0 10px;font-size:19px;line-height:1;display:flex;gap:8px;align-items:baseline}
+.sec h3 small{font-family:Inter;font-size:12px;color:var(--mute);font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.tile{background:var(--panel2);border-radius:10px;padding:8px 10px}
+.tile .v{font-family:"Barlow Condensed";font-size:28px;font-weight:700;line-height:1.05}
+.tile .l{font-size:12px;color:var(--mute);line-height:1.25}
+.tile .r{font-size:11px;font-weight:600;color:var(--acc)}
+.cmp{display:grid;gap:10px}
+.cmp .row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;font-size:13px}
+.bars{display:grid;gap:3px}
+.bar{height:20px;border-radius:5px;display:flex;align-items:center;padding:0 8px;font-size:12px;font-weight:600;white-space:nowrap;transition:width .6s;min-width:fit-content}
+.bar.t{background:var(--tc);color:#fff}.bar.s{background:var(--line)}
+.tbl{overflow-x:auto}
+.tbl table{border-collapse:collapse;width:100%;font-size:13px}
+.tbl th,.tbl td{padding:5px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl th{font-weight:600;color:var(--mute);font-size:12px}
+.mine{display:grid;gap:6px}
+.mine>div{display:grid;grid-template-columns:58px minmax(0,1fr) 40px;gap:8px;font-size:13px;padding:6px 8px;background:var(--panel2);border-radius:8px;cursor:pointer}
+.mine span{color:var(--mute)}
+.mine b{text-align:right;font-family:"Barlow Condensed";font-size:17px}
+.note{font-size:12px;color:var(--mute)}
+.load{padding:24px 16px;color:var(--mute)}
+.err{margin:16px 0;padding:14px 16px;border-radius:12px;background:#e8251a22;border:1px solid #e8251a66}
+
+/* team stats */
+.ts{display:grid;gap:8px;padding:14px 16px}
+.ts .r{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;align-items:center;font-size:13px}
+.ts .r>span:last-child{text-align:right}
+.ts .lab{text-align:center;font-size:12px;color:var(--mute);grid-column:1/-1;margin-bottom:-6px}
+.ts .dual{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
+.ts .dual i{display:block}
+.ts .num{font-size:18px;font-weight:700}
+footer{font-size:12px;color:var(--mute);padding:0 0 30px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>NFL <span>Live</span>-Ticker</h1>
+    <select id="game" aria-label="Spiel auswählen"><option>Spiele werden geladen …</option></select>
+    <input id="date" type="date" aria-label="Spieltag (Datum)">
+    <button class="btn on" id="follow" type="button" title="Spotlight springt automatisch zum neuesten Spielzug"><span class="live-dot"></span> Live folgen</button>
+    <button class="btn" id="refresh" type="button">Aktualisieren</button>
+  </header>
+
+  <div id="bug" class="bug"><div class="load" style="grid-column:1/-1">Lade Spiel …</div></div>
+  <div id="err"></div>
+
+  <main class="grid">
+    <section class="panel" id="tick">
+      <div class="ph">
+        <h2>Spielzüge</h2>
+        <div class="chips" id="filters">
+          <button class="chip on" data-f="all">Alle</button>
+          <button class="chip" data-f="big">Big Plays</button>
+          <button class="chip" data-f="score">Punkte</button>
+          <button class="chip" data-f="away" id="fA">Team A</button>
+          <button class="chip" data-f="home" id="fH">Team B</button>
+        </div>
+      </div>
+      <div id="feed"><div class="empty">Noch keine Spielzüge.</div></div>
+    </section>
+
+    <aside id="spot">
+      <div class="panel">
+        <div id="playhead" class="playhead"><div class="note">Wähle einen Spielzug – oder lass „Live folgen“ an, dann erscheint hier automatisch jeder neue Play.</div></div>
+        <div id="who" class="who" hidden></div>
+        <div id="card" class="card"></div>
+      </div>
+    </aside>
+    <section class="panel">
+      <div class="ph"><h2>Team-Vergleich</h2></div>
+      <div id="teamstats" class="ts"><div class="note">Noch keine Teamstatistik.</div></div>
+    </section>
+  </main>
+  <footer>Daten: öffentliche ESPN-Schnittstelle, Aktualisierung alle 15 Sekunden während des Spiels. Spielernamen in Spielzügen werden aus dem Spielzugtext erkannt – bei Namensgleichheit kann die Zuordnung danebenliegen.</footer>
+</div>
+
+<script>
+{
+const API = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
+const ATH = ['https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/', 'https://site.api.espn.com/apis/common/v3/sports/football/nfl/athletes/'];
+const DEFAULT_TEAMS = ['CIN', 'KC'];
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isNaN(n) ? null : n; };
+const logoUrl = t => t?.logo || t?.logos?.[0]?.href || (t?.abbreviation ? `https://a.espncdn.com/i/teamlogos/nfl/500/${t.abbreviation.toLowerCase()}.png` : '');
+const headUrl = id => `https://a.espncdn.com/i/headshots/nfl/players/full/${id}.png`;
+const imgErr = `onerror="this.style.visibility='hidden'"`;
+
+const S = {
+  eventId: null, events: [], summary: null, sbEvent: null,
+  plays: [], playMap: new Map(), drives: [],
+  athletes: new Map(), index: [], rosterTeams: new Set(),
+  selPlay: null, selAth: null, follow: true, filter: 'all',
+  seen: new Set(), timer: null, athCache: new Map(), season: null, teams: {}
+};
+
+async function getJSON(url, ms = 12000) {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(url, {signal: c.signal, cache: 'no-store'}); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+
+function showErr(msg) { $('#err').innerHTML = msg ? `<div class="err">${msg}</div>` : ''; }
+
+/* ---------- Spielauswahl ---------- */
+async function loadScoreboard(dateStr) {
+  const q = dateStr ? '?dates=' + dateStr.replace(/-/g, '') : '';
+  const sb = await getJSON(API + '/scoreboard' + q);
+  S.events = sb.events || [];
+  const sel = $('#game');
+  sel.innerHTML = S.events.map(e => {
+    const c = e.competitions?.[0]; const st = c?.status?.type || e.status?.type || {};
+    const [h, a] = ['home', 'away'].map(k => c?.competitors?.find(x => x.homeAway === k));
+    const sc = st.state === 'pre' ? '' : ` ${a?.score ?? ''}:${h?.score ?? ''}`;
+    return `<option value="${esc(e.id)}">${esc(a?.team?.abbreviation)} @ ${esc(h?.team?.abbreviation)}${esc(sc)} · ${esc(st.shortDetail || '')}</option>`;
+  }).join('') || '<option value="">Keine Spiele an diesem Tag</option>';
+  return S.events;
+}
+
+function pickDefault() {
+  const fromHash = (location.hash.match(/e=?(\d+)/) || [])[1];
+  if (fromHash) return fromHash;
+  const hit = S.events.find(e => {
+    const abbrs = (e.competitions?.[0]?.competitors || []).map(c => c.team?.abbreviation);
+    return DEFAULT_TEAMS.every(t => abbrs.includes(t));
+  });
+  const live = S.events.find(e => e.competitions?.[0]?.status?.type?.state === 'in');
+  return (hit || live || S.events[0])?.id;
+}
+
+/* ---------- Spielernamen-Index ---------- */
+function addAthlete(a, teamId, teamAbbr) {
+  if (!a?.id) return;
+  const old = S.athletes.get(String(a.id)) || {};
+  const first = a.firstName || (a.displayName || '').split(' ')[0] || '';
+  const last = a.lastName || (a.displayName || '').split(' ').slice(1).join(' ') || '';
+  const rec = {
+    ...old, id: String(a.id), first, last,
+    name: a.displayName || a.fullName || old.name || `${first} ${last}`,
+    short: a.shortName || old.short, jersey: a.jersey || old.jersey,
+    pos: a.position?.abbreviation || old.pos || '', posName: a.position?.displayName || old.posName || '',
+    head: a.headshot?.href || old.head || headUrl(a.id),
+    teamId: String(teamId || old.teamId || ''), team: teamAbbr || old.team || '',
+    age: a.age || old.age, height: a.displayHeight || old.height, weight: a.displayWeight || old.weight,
+    exp: a.experience?.years ?? old.exp, college: a.college?.name || old.college
+  };
+  S.athletes.set(rec.id, rec);
+}
+
+function buildIndex() {
+  const keys = new Map();
+  const add = (k, id) => { if (!k || k.length < 3) return; if (!keys.has(k)) keys.set(k, new Set()); keys.get(k).add(id); };
+  for (const a of S.athletes.values()) {
+    const f = a.first || '', l = (a.last || '').replace(/,?\s+(Jr\.?|Sr\.?|II|III|IV|V)$/, '');
+    if (!f || !l) continue;
+    const firstPart = f.split(/['’\-]/)[0];
+    for (const ff of new Set([f[0], f.slice(0, 2), firstPart, f.replace(/\./g, '')])) {
+      for (const ll of new Set([l, a.last])) { add(`${ff}.${ll}`, a.id); add(`${ff}. ${ll}`, a.id); }
+    }
+    if (a.short) add(a.short.replace(/\.\s+/, '.'), a.id);
+    add(a.name, a.id);
+  }
+  S.index = [...keys.entries()].map(([k, ids]) => ({k, ids: [...ids]})).sort((x, y) => y.k.length - x.k.length);
+}
+
+async function loadRosters(teams) {
+  await Promise.all(teams.map(async t => {
+    if (!t?.id || S.rosterTeams.has(t.id)) return;
+    try {
+      const r = await getJSON(`${API}/teams/${t.id}/roster`);
+      for (const g of r.athletes || []) for (const a of (g.items || [g])) addAthlete(a, t.id, t.abbreviation);
+      S.rosterTeams.add(t.id);
+    } catch (e) { console.warn('Roster', t.abbreviation, e); }
+  }));
+}
+
+/* ---------- Spieler in Spielzugtext erkennen ---------- */
+const isL = c => !!c && /[A-Za-zÀ-ÿ'’]/.test(c);
+function parsePlay(p) {
+  const t = p.text || '';
+  const hits = [];
+  for (const {k, ids} of S.index) {
+    let i = -1;
+    while ((i = t.indexOf(k, i + 1)) !== -1) {
+      const end = i + k.length;
+      if (isL(t[i - 1]) || t[i - 1] === '.' || isL(t[end])) continue;
+      if (hits.some(h => i < h.end && end > h.pos)) continue;
+      hits.push({pos: i, end, ids});
+    }
+  }
+  hits.sort((a, b) => a.pos - b.pos);
+  const off = String(p.start?.team?.id || p.team?.id || '');
+  const type = (p.type?.text || '').toLowerCase();
+  const out = [];
+  for (const h of hits) {
+    const before = t.slice(0, h.pos), prev = before.slice(-40).toLowerCase(), after = t.slice(h.end, h.end + 30).toLowerCase();
+    const depth = (before.match(/\(/g) || []).length - (before.match(/\)/g) || []).length;
+    const pre = (before.match(/([A-Z]{2,3})-$/) || [])[1];
+    let role = 'Beteiligt', side = 'off';
+    if (/intercepted by\s*$/.test(prev)) { role = 'Interception'; side = 'def'; }
+    else if (/recovered by\s*([a-z]{2,3}-)?$/.test(prev)) { role = 'Fumble-Recovery'; side = '?'; }
+    else if (/forced by\s*$/.test(prev)) { role = 'Forced Fumble'; side = 'def'; }
+    else if (/penalty on\s*([a-z]{2,3}-)?$/.test(prev)) { role = 'Strafe'; side = '?'; }
+    else if (/blocked by\s*$/.test(prev)) { role = 'Block'; side = 'def'; }
+    else if (/\bto\s*$/.test(prev) && /pass/.test(before.toLowerCase())) { role = 'Receiver'; }
+    else if (/^\s*(pass|sacked|scrambles|spiked|kneels)/.test(after)) { role = 'Quarterback'; }
+    else if (/^\s*punts/.test(after)) { role = 'Punter'; }
+    else if (/^\s*(kicks|extra point|\d+ yard field goal|onside)/.test(after)) { role = 'Kicker'; }
+    else if (depth > 0) { role = /sacked/.test(t.toLowerCase()) ? 'Sack' : 'Tackle'; side = 'def'; }
+    else if (/(kickoff|punt)/.test(type) && out.length) { role = 'Returner'; side = 'def'; }
+    else if (/rush/.test(type) || /^\s*(up the middle|left|right|middle|to [a-z]{2,3} \d+)/.test(after)) { role = 'Ballträger'; }
+    let id = h.ids[0];
+    if (h.ids.length > 1) {
+      const pick = pre ? h.ids.find(x => S.athletes.get(x)?.team === pre)
+        : side === 'def' ? h.ids.find(x => S.athletes.get(x)?.teamId && S.athletes.get(x).teamId !== off)
+        : side === 'off' ? h.ids.find(x => S.athletes.get(x)?.teamId === off) : null;
+      if (pick) id = pick;
+    }
+    if (!out.some(o => o.id === id)) out.push({id, role});
+  }
+  return out;
+}
+
+/* ---------- Spieldaten ---------- */
+async function loadGame(id, keepSel) {
+  if (!id) return;
+  if (id !== S.eventId) {
+    Object.assign(S, {eventId: id, summary: null, plays: [], playMap: new Map(), drives: [], seen: new Set(), selPlay: null, selAth: null, follow: true});
+    $('#follow').classList.add('on');
+    $('#feed').innerHTML = '<div class="empty">Lade Spielzüge …</div>';
+    $('#card').innerHTML = ''; $('#who').hidden = true;
+    history.replaceState(null, '', '#e' + id);
+  }
+  $('#game').value = id;
+  await refresh(true);
+}
+
+async function refresh(first) {
+  clearTimeout(S.timer);
+  const id = S.eventId;
+  try {
+    const [sum, sb] = await Promise.all([
+      getJSON(`${API}/summary?event=${id}`),
+      getJSON(`${API}/scoreboard` + ($('#date').value ? '?dates=' + $('#date').value.replace(/-/g, '') : '')).catch(() => null)
+    ]);
+    if (id !== S.eventId) return;
+    showErr('');
+    S.summary = sum;
+    if (sb) { S.sbEvent = (sb.events || []).find(e => e.id === id) || S.sbEvent; }
+    const comp = sum.header?.competitions?.[0] || {};
+    S.season = sum.header?.season?.year;
+    for (const c of comp.competitors || []) S.teams[c.homeAway] = c.team;
+    for (const c of comp.competitors || []) S.teams[String(c.team?.id)] = c.team;
+    await loadRosters((comp.competitors || []).map(c => c.team));
+    for (const tp of sum.boxscore?.players || []) for (const cat of tp.statistics || []) for (const a of cat.athletes || []) addAthlete(a.athlete, tp.team?.id, tp.team?.abbreviation);
+    buildIndex();
+    ingestPlays(sum, first);
+    renderBug();
+    renderFeed();
+    renderTeamStats();
+    if (S.follow) { const last = S.plays[S.plays.length - 1]; if (last && last.id !== S.selPlay) selectPlay(last.id, null, false); else if (S.selPlay) renderSpot(true); }
+    else renderSpot(true);
+    const state = comp.status?.type?.state;
+    const wait = state === 'in' ? 15000 : state === 'pre' ? 60000 : 0;
+    if (wait) S.timer = setTimeout(() => refresh(false), wait);
+  } catch (e) {
+    console.error(e);
+    showErr(`Daten konnten nicht geladen werden (${esc(e.message)}). Prüfe die Internetverbindung – neuer Versuch in 20 Sekunden.`);
+    S.timer = setTimeout(() => refresh(false), 20000);
+  }
+}
+
+function ingestPlays(sum, first) {
+  const d = sum.drives || {};
+  const drives = [...(d.previous || [])];
+  if (d.current && !drives.some(x => x.id === d.current.id)) drives.push({...d.current, _current: true});
+  S.drives = drives;
+  const plays = [];
+  for (const dr of drives) for (const p of dr.plays || []) {
+    if (!p?.id) continue;
+    p._drive = dr; p._ath = parsePlay(p);
+    plays.push(p);
+  }
+  // Fallback: plays ohne Drives
+  if (!plays.length && Array.isArray(sum.plays)) for (const p of sum.plays) { p._ath = parsePlay(p); plays.push(p); }
+  const fresh = new Set();
+  for (const p of plays) { if (!S.seen.has(p.id)) { if (!first) fresh.add(p.id); S.seen.add(p.id); } }
+  S.fresh = fresh;
+  S.plays = plays;
+  S.playMap = new Map(plays.map(p => [p.id, p]));
+}
+
+/* ---------- Scorebug ---------- */
+function renderBug() {
+  const comp = S.summary.header?.competitions?.[0] || {};
+  const home = comp.competitors?.find(c => c.homeAway === 'home'), away = comp.competitors?.find(c => c.homeAway === 'away');
+  if (!home || !away) return;
+  const col = t => t?.color ? '#' + t.color : null;
+  if (col(home.team)) document.documentElement.style.setProperty('--home', col(home.team));
+  if (col(away.team)) {
+    let ac = col(away.team);
+    if (ac.toLowerCase() === (col(home.team) || '').toLowerCase() && away.team.alternateColor) ac = '#' + away.team.alternateColor;
+    document.documentElement.style.setProperty('--away', ac);
+  }
+  $('#fA').textContent = away.team.abbreviation; $('#fH').textContent = home.team.abbreviation;
+  const st = comp.status || {}; const state = st.type?.state;
+  const sit = S.sbEvent?.competitions?.[0]?.situation || {};
+  const lastP = S.plays[S.plays.length - 1];
+  const possId = String(sit.possession || (state === 'in' ? lastP?.end?.team?.id || lastP?.start?.team?.id || '' : ''));
+  const dd = sit.downDistanceText || (state === 'in' ? lastP?.end?.downDistanceText : '');
+  const side = (c, cls) => `<div class="side ${cls}">
+      <img src="${esc(logoUrl(c.team))}" alt="" ${imgErr}>
+      <div><div class="nm">${esc(c.team.shortDisplayName || c.team.name || c.team.abbreviation)}</div><div class="rec">${esc(c.record?.[0]?.summary || c.record?.[0]?.displayValue || '')}</div></div>
+      <div class="sc">${esc(state === 'pre' ? '' : c.score ?? 0)}</div>
+      ${possId && possId === String(c.team.id) ? '<span class="ball">● Ballbesitz</span>' : ''}
+    </div>`;
+  const wpArr = S.summary.winprobability || [];
+  const wp = wpArr.length ? num(wpArr[wpArr.length - 1].homeWinPercentage) : null;
+  const ls = c => (c.linescores || []).map(x => x.displayValue ?? x.value);
+  const al = ls(away), hl = ls(home);
+  const quarters = Math.max(al.length, hl.length);
+  $('#bug').innerHTML = side(away, 'away') + `
+    <div class="mid">
+      ${state === 'in' ? '<span class="live-dot"></span>' : ''}
+      <div class="clk">${esc(state === 'in' ? (st.displayClock || '') : (st.type?.shortDetail || ''))}</div>
+      <div class="st">${esc(state === 'in' ? (st.period > 4 ? 'Overtime' : (st.period || '') + '. Viertel') : (st.type?.description || ''))}</div>
+      ${dd ? `<div class="dd ${sit.isRedZone ? 'rz' : ''}">${esc(dd)}</div>` : ''}
+    </div>` + side(home, 'home') +
+    (wp != null ? `<div class="wp" title="Siegwahrscheinlichkeit (ESPN)"><div class="a" style="width:${(100 - wp * 100).toFixed(1)}%">${esc(away.team.abbreviation)} ${(100 - wp * 100).toFixed(0)}%</div><div class="h" style="width:${(wp * 100).toFixed(1)}%">${(wp * 100).toFixed(0)}% ${esc(home.team.abbreviation)}</div></div>` : '') +
+    (quarters ? `<div class="qs"><table><tr><th></th>${Array.from({length: quarters}, (_, i) => `<th>${i < 4 ? 'Q' + (i + 1) : 'OT'}</th>`).join('')}</tr>
+      <tr><th>${esc(away.team.abbreviation)}</th>${al.map(v => `<td>${esc(v)}</td>`).join('')}</tr>
+      <tr><th>${esc(home.team.abbreviation)}</th>${hl.map(v => `<td>${esc(v)}</td>`).join('')}</tr></table></div>` : '');
+}
+
+/* ---------- Ticker ---------- */
+const qLabel = n => n > 4 ? 'OT' : 'Q' + n;
+function athChip(a, pid) {
+  const x = S.athletes.get(a.id); if (!x) return '';
+  return `<span class="pc" data-play="${esc(pid)}" data-ath="${esc(a.id)}"><img src="${esc(x.head)}" alt="" loading="lazy" ${imgErr}>${esc(x.short || x.name)} <i>${esc(a.role)}</i></span>`;
+}
+function playMatches(p) {
+  const f = S.filter, y = num(p.statYardage) || 0;
+  if (f === 'big') return y >= 20 || p.scoringPlay || /intercept|fumble|sack/i.test(p.type?.text || '');
+  if (f === 'score') return !!p.scoringPlay;
+  if (f === 'home' || f === 'away') return String(p.start?.team?.id || p._drive?.team?.id) === String(S.teams[f]?.id);
+  return true;
+}
+function renderFeed() {
+  const feed = $('#feed'), scrollTop = feed.scrollTop;
+  if (!S.plays.length) { feed.innerHTML = `<div class="empty">${S.summary?.header?.competitions?.[0]?.status?.type?.state === 'pre' ? 'Das Spiel hat noch nicht begonnen. Der Ticker startet automatisch.' : 'Noch keine Spielzüge verfügbar.'}</div>`; return; }
+  const html = [...S.drives].reverse().map(dr => {
+    const ps = (dr.plays || []).filter(p => p.id && playMatches(p)).reverse();
+    if (!ps.length) return '';
+    const t = dr.team || S.teams[String(ps[0].start?.team?.id)] || {};
+    const res = dr._current ? 'Läuft' : (dr.displayResult || dr.result || '');
+    return `<div class="drive"><div class="dh"><img src="${esc(logoUrl(t))}" alt="" ${imgErr}><b>${esc(t.abbreviation || t.shortDisplayName || '')}</b><span>${esc(dr.description || '')}</span><span class="res ${dr.isScore ? 'td' : ''}">${esc(res)}</span></div>` +
+      ps.map(p => {
+        const y = num(p.statYardage);
+        const showY = y !== null && !/kickoff|timeout|end|penalty|extra point|field goal|punt/i.test(p.type?.text || '');
+        return `<div class="play ${p.id === S.selPlay ? 'sel' : ''} ${p.scoringPlay ? 'score' : ''} ${S.fresh?.has(p.id) ? 'fresh' : ''}" data-play="${esc(p.id)}">
+          <div class="pt"><b>${esc(qLabel(p.period?.number || 0))} ${esc(p.clock?.displayValue || '')}</b>${esc(p.start?.shortDownDistanceText || p.start?.downDistanceText || '')}</div>
+          <div><span class="ptype">${esc(p.type?.text || '')}</span><div class="ptx">${esc(p.text)}</div>${p._ath?.length ? `<div class="pp">${p._ath.map(a => athChip(a, p.id)).join('')}</div>` : ''}</div>
+          <div class="yd ${showY ? (y > 0 ? 'pos' : y < 0 ? 'neg' : '') : ''}">${showY ? (y > 0 ? '+' : '') + y : ''}</div>
+        </div>`;
+      }).join('') + '</div>';
+  }).join('');
+  feed.innerHTML = html || '<div class="empty">Keine Spielzüge für diesen Filter.</div>';
+  feed.scrollTop = S.follow ? 0 : scrollTop;
+}
+
+/* ---------- Spotlight ---------- */
+function selectPlay(pid, athId, user) {
+  const p = S.playMap.get(pid); if (!p) return;
+  if (user) { S.follow = false; $('#follow').classList.remove('on'); }
+  S.selPlay = pid;
+  S.selAth = athId || p._ath?.[0]?.id || null;
+  document.querySelectorAll('.play.sel').forEach(e => e.classList.remove('sel'));
+  document.querySelector(`.play[data-play="${CSS.escape(pid)}"]`)?.classList.add('sel');
+  renderSpot(false);
+}
+
+function renderSpot(soft) {
+  const p = S.playMap.get(S.selPlay);
+  if (!p) return;
+  const y = num(p.statYardage);
+  const big = (y ?? 0) >= 20;
+  $('#playhead').innerHTML = `<div class="meta">
+      <span class="tag ${p.scoringPlay ? 'sc' : big ? 'big' : ''}">${esc(p.scoringPlay ? (p.scoringType?.displayName || 'Score') : big ? 'Big Play' : (p.type?.text || 'Play'))}</span>
+      <span>${esc(qLabel(p.period?.number || 0))} · ${esc(p.clock?.displayValue || '')}</span>
+      ${p.start?.downDistanceText ? `<span>${esc(p.start.downDistanceText)}</span>` : ''}
+      ${y !== null && y !== 0 ? `<span><b>${y > 0 ? '+' : ''}${esc(y)} Yards</b></span>` : ''}
+      ${p.scoringPlay ? `<span><b>${esc(S.teams.away?.abbreviation)} ${esc(p.awayScore)} : ${esc(p.homeScore)} ${esc(S.teams.home?.abbreviation)}</b></span>` : ''}
+    </div><p>${esc(p.text)}</p>`;
+  const who = $('#who');
+  if (p._ath?.length) {
+    who.hidden = false;
+    who.innerHTML = p._ath.map(a => { const x = S.athletes.get(a.id) || {};
+      return `<button type="button" data-ath="${esc(a.id)}" class="${a.id === S.selAth ? 'on' : ''}"><img src="${esc(x.head)}" alt="" ${imgErr}><span><strong>${esc(x.name)}</strong><small>${esc(a.role)} · ${esc(x.pos)} · ${esc(x.team)}</small></span></button>`; }).join('');
+  } else { who.hidden = true; who.innerHTML = ''; }
+  if (S.selAth) renderCard(S.selAth, soft); else $('#card').innerHTML = '<div class="load">In diesem Spielzug wurde kein Spieler erkannt.</div>';
+}
+
+async function athData(id) {
+  if (S.athCache.has(id)) return S.athCache.get(id);
+  const pr = (async () => {
+    const tryAll = async path => { for (const base of ATH) { try { return await getJSON(base + id + path); } catch (e) {} } return null; };
+    const [prof, stats] = await Promise.all([tryAll(''), tryAll('/stats')]);
+    return {prof: prof?.athlete || prof, stats};
+  })();
+  S.athCache.set(id, pr);
+  return pr;
+}
+
+// Statistik des Spielers im laufenden Spiel (Boxscore)
+const CAT_DE = {passing: 'Passspiel', rushing: 'Laufspiel', receiving: 'Passfang', fumbles: 'Fumbles', defensive: 'Defense', interceptions: 'Interceptions', kickReturns: 'Kick Returns', puntReturns: 'Punt Returns', kicking: 'Kicking', punting: 'Punting'};
+function gameStats(id) {
+  const out = [];
+  for (const tp of S.summary?.boxscore?.players || []) for (const cat of tp.statistics || []) {
+    const row = (cat.athletes || []).find(a => String(a.athlete?.id) === id);
+    if (row) out.push({name: cat.name, title: CAT_DE[cat.name] || cat.text || cat.name, labels: cat.labels || [], keys: cat.keys || [], desc: cat.descriptions || [], stats: row.stats || []});
+  }
+  return out;
+}
+const gs = (cats, cat, key, label) => { const c = cats.find(x => x.name === cat); if (!c) return null; let i = c.keys.indexOf(key); if (i < 0 && label) i = c.labels.indexOf(label); return i < 0 ? null : num(c.stats[i]); };
+
+// Saisonwerte aus /stats
+function seasonRows(stats) {
+  const res = [];
+  for (const c of stats?.categories || []) {
+    const rows = c.statistics || [];
+    const cur = rows.find(r => r.season?.year === S.season) || null;
+    res.push({name: c.name, title: c.displayName || CAT_DE[c.name] || c.name, labels: c.labels || [], names: c.names || [], dn: c.displayNames || [], cur, career: c.totals || null});
+  }
+  return res;
+}
+const sv = (rows, cat, name) => { const r = rows.find(x => x.name === cat); if (!r?.cur) return null; const i = r.names.indexOf(name); return i < 0 ? null : num(r.cur.stats?.[i]); };
+const svAny = (rows, name) => { for (const r of rows) { if (!r.cur) continue; const i = r.names.indexOf(name); if (i >= 0) return num(r.cur.stats?.[i]); } return null; };
+
+async function renderCard(id, soft) {
+  const card = $('#card');
+  const x = S.athletes.get(id) || {id, name: 'Spieler', head: headUrl(id)};
+  const team = S.teams[x.teamId] || {};
+  const tc = team.color ? '#' + team.color : 'var(--acc)';
+  card.style.setProperty('--tc', tc);
+  const cats = gameStats(id);
+  const myPlays = S.plays.filter(p => p._ath?.some(a => a.id === id));
+  const head = (prof) => {
+    const pos = prof?.position?.abbreviation || x.pos;
+    const bits = [
+      prof?.age || x.age ? `<b>${esc(prof?.age || x.age)}</b> Jahre` : '',
+      prof?.displayHeight || x.height ? esc(prof?.displayHeight || x.height) : '',
+      prof?.displayWeight || x.weight ? esc(prof?.displayWeight || x.weight) : '',
+      (prof?.college?.name || x.college) ? 'College: ' + esc(prof?.college?.name || x.college) : '',
+      (prof?.experience?.years ?? x.exp) != null ? `<b>${esc(prof?.experience?.years ?? x.exp)}.</b> NFL-Jahr` : ''
+    ].filter(Boolean).join(' · ');
+    return `<div class="hero"><img class="hs" src="${esc(prof?.headshot?.href || x.head)}" alt="" ${imgErr}>
+      <div><div class="jn">${esc(x.name)}<small>#${esc(prof?.jersey || x.jersey || '–')}</small></div>
+      <div class="bio"><b>${esc(pos)}</b> · ${esc(team.displayName || x.team)}${bits ? '<br>' + bits : ''}</div></div></div>`;
+  };
+  const gameSec = cats.length ? cats.map((c, ci) => `<div class="${ci ? '' : 'tiles'}" ${ci ? 'style="margin-top:10px"' : ''}>${ci ? `<div class="note" style="margin-bottom:4px">${esc(c.title)}</div><div class="tiles">` : ''}
+      ${c.labels.map((l, i) => `<div class="tile" title="${esc(c.desc[i] || '')}"><div class="v">${esc(c.stats[i])}</div><div class="l">${esc(l)}</div></div>`).join('')}${ci ? '</div>' : ''}</div>`).join('')
+    : '<div class="note">Noch keine Statistik in diesem Spiel.</div>';
+  const playsSec = myPlays.length ? `<div class="sec"><h3>Spielzüge heute <small>${myPlays.length}</small></h3><div class="mine">${myPlays.slice(-8).reverse().map(p => { const y = num(p.statYardage);
+      return `<div data-play="${esc(p.id)}"><span>${esc(qLabel(p.period?.number || 0))} ${esc(p.clock?.displayValue || '')}</span><div>${esc((p._ath.find(a => a.id === id) || {}).role)} – ${esc((p.text || '').slice(0, 90))}${(p.text || '').length > 90 ? '…' : ''}</div><b>${y ? (y > 0 ? '+' : '') + y : ''}</b></div>`; }).join('')}</div></div>` : '';
+
+  if (!soft || card.dataset.ath !== id) {
+    card.dataset.ath = id;
+    card.innerHTML = head(null) + `<div class="sec"><h3>Dieses Spiel <small>${esc(cats.map(c => c.title).join(' · '))}</small></h3>${gameSec}</div><div id="seasonSec" class="sec"><h3>Saison ${esc(S.season || '')}</h3><div class="note">Lade Saisonwerte …</div></div>` + playsSec;
+  } else {
+    // nur Spielwerte aktualisieren
+    const secs = card.querySelectorAll('.sec');
+    if (secs[0]) secs[0].innerHTML = `<h3>Dieses Spiel <small>${esc(cats.map(c => c.title).join(' · '))}</small></h3>${gameSec}`;
+  }
+  const d = await athData(id);
+  if (card.dataset.ath !== id) return;
+  const prof = d.prof;
+  if (prof && !soft) card.querySelector('.hero').outerHTML = head(prof);
+  const rows = seasonRows(d.stats);
+  const summ = prof?.statsSummary?.statistics || [];
+  // Vergleich: heute vs. Saisonschnitt
+  const gp = svAny(rows, 'gamesPlayed');
+  const pg = (cat, tot, perGame) => { const v = sv(rows, cat, perGame); if (v != null) return v; const t = sv(rows, cat, tot); return t != null && gp ? t / gp : null; };
+  const cmpDefs = [
+    ['Pass-Yards', gameStatsVal(cats, 'passing', 'passingYards', 'YDS'), pg('passing', 'passingYards', 'passingYardsPerGame')],
+    ['Lauf-Yards', gameStatsVal(cats, 'rushing', 'rushingYards', 'YDS'), pg('rushing', 'rushingYards', 'rushingYardsPerGame')],
+    ['Läufe', gameStatsVal(cats, 'rushing', 'rushingAttempts', 'CAR'), pg('rushing', 'rushingAttempts', 'rushingAttemptsPerGame')],
+    ['Fang-Yards', gameStatsVal(cats, 'receiving', 'receivingYards', 'YDS'), pg('receiving', 'receivingYards', 'receivingYardsPerGame')],
+    ['Catches', gameStatsVal(cats, 'receiving', 'receptions', 'REC'), pg('receiving', 'receptions', 'receptionsPerGame')],
+    ['Tackles', gameStatsVal(cats, 'defensive', 'totalTackles', 'TOT'), pg('defensive', 'totalTackles', 'totalTacklesPerGame')],
+    ['Sacks', gameStatsVal(cats, 'defensive', 'sacks', 'SACKS'), pg('defensive', 'sacks', 'sacksPerGame')]
+  ].filter(([, t, s]) => t != null && s != null && (t > 0 || s > 0));
+  const cmp = cmpDefs.length ? `<div class="sec"><h3>Heute vs. Saisonschnitt <small>pro Spiel${gp ? `, ${esc(gp)} Spiele` : ''}</small></h3><div class="cmp">${cmpDefs.map(([l, t, s]) => { const m = Math.max(t, s, 0.1) * 1.1;
+      const fmt = v => Math.abs(v) >= 10 ? Math.round(v) : (Math.round(v * 10) / 10).toString().replace('.', ',');
+      return `<div class="row"><span>${esc(l)}</span><div class="bars"><div class="bar t" style="width:${Math.max(t, 0) / m * 100}%">Heute ${fmt(t)}</div><div class="bar s" style="width:${Math.max(s, 0) / m * 100}%">Ø ${fmt(s)}</div></div></div>`; }).join('')}</div></div>` : '';
+  const tiles = summ.length ? `<div class="tiles">${summ.map(s => `<div class="tile"><div class="v">${esc(s.displayValue)}</div><div class="l">${esc(s.displayName || s.shortDisplayName || s.name)}</div>${s.rankDisplayValue ? `<div class="r">${esc(s.rankDisplayValue)} der Liga</div>` : ''}</div>`).join('')}</div>` : '';
+  const tables = rows.filter(r => r.cur).map(r => `<div class="note" style="margin:12px 0 4px">${esc(r.title)}</div><div class="tbl"><table><tr><th></th>${r.labels.map((l, i) => `<th title="${esc(r.dn[i] || '')}">${esc(l)}</th>`).join('')}</tr>
+      <tr><td>${esc(S.season)}</td>${r.labels.map((_, i) => `<td>${esc(r.cur.stats?.[i] ?? '')}</td>`).join('')}</tr>
+      ${r.career ? `<tr><td>Karriere</td>${r.labels.map((_, i) => `<td>${esc(r.career[i] ?? '')}</td>`).join('')}</tr>` : ''}</table></div>`).join('');
+  const sec = card.querySelector('#seasonSec');
+  if (sec) sec.outerHTML = (cmp || '') + `<div id="seasonSec" class="sec"><h3>Saison ${esc(S.season || '')} <small>${prof?.statsSummary?.displayName ? esc(prof.statsSummary.displayName) : ''}</small></h3>${tiles}${tables || (tiles ? '' : '<div class="note">Keine Saisonwerte verfügbar.</div>')}</div>`;
+}
+function gameStatsVal(cats, cat, key, label) { return gs(cats, cat, key, label); }
+
+/* ---------- Teamvergleich ---------- */
+function renderTeamStats() {
+  const teams = S.summary?.boxscore?.teams || [];
+  if (teams.length < 2) return;
+  const a = teams.find(t => S.teams.away && String(t.team?.id) === String(S.teams.away.id)) || teams[0];
+  const h = teams.find(t => t !== a) || teams[1];
+  const want = ['totalYards', 'netPassingYards', 'rushingYards', 'firstDowns', 'thirdDownEff', 'turnovers', 'totalPenaltiesYards', 'possessionTime', 'sacksYardsLost', 'redZoneAttempts'];
+  const pick = t => Object.fromEntries((t.statistics || []).map(s => [s.name, s]));
+  const A = pick(a), H = pick(h);
+  const val = s => { if (!s) return null; const v = String(s.displayValue || ''); if (/^\d+:\d+$/.test(v)) { const [m, sec] = v.split(':').map(Number); return m * 60 + sec; } if (/^\d+-\d+$/.test(v)) return +v.split('-')[0]; return num(v); };
+  const ca = 'var(--away)', ch = 'var(--home)';
+  const rows = want.filter(k => A[k] && H[k]).map(k => { const va = val(A[k]) ?? 0, vh = val(H[k]) ?? 0, s = va + vh || 1;
+    return `<div class="r"><div class="lab">${esc(A[k].label || k)}</div><span class="num">${esc(A[k].displayValue)}</span><div class="dual"><i style="width:${va / s * 100}%;background:${ca}"></i><i style="width:${vh / s * 100}%;background:${ch}"></i></div><span class="num">${esc(H[k].displayValue)}</span></div>`; }).join('');
+  $('#teamstats').innerHTML = `<div class="r"><span><b>${esc(a.team?.abbreviation)}</b></span><span></span><span><b>${esc(h.team?.abbreviation)}</b></span></div>` + (rows || '<div class="note">Noch keine Teamstatistik.</div>');
+}
+
+/* ---------- Events ---------- */
+$('#feed').addEventListener('click', e => {
+  const chip = e.target.closest('.pc'); const row = e.target.closest('.play');
+  if (chip) selectPlay(chip.dataset.play, chip.dataset.ath, true);
+  else if (row) selectPlay(row.dataset.play, null, true);
+});
+$('#who').addEventListener('click', e => { const b = e.target.closest('button[data-ath]'); if (!b) return; S.selAth = b.dataset.ath; renderSpot(false); });
+$('#card').addEventListener('click', e => { const r = e.target.closest('.mine [data-play]'); if (r) selectPlay(r.dataset.play, S.selAth, true); });
+$('#follow').addEventListener('click', () => {
+  S.follow = !S.follow; $('#follow').classList.toggle('on', S.follow);
+  if (S.follow) { const last = S.plays[S.plays.length - 1]; if (last) selectPlay(last.id, null, false); $('#feed').scrollTop = 0; }
+});
+$('#refresh').addEventListener('click', () => refresh(false));
+$('#filters').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; S.filter = b.dataset.f; document.querySelectorAll('#filters .chip').forEach(c => c.classList.toggle('on', c === b)); renderFeed(); });
+$('#game').addEventListener('change', e => loadGame(e.target.value));
+$('#date').addEventListener('change', async e => { try { const ev = await loadScoreboard(e.target.value); if (ev.length) loadGame(pickDefaultFrom(ev)); } catch (err) { showErr('Spielplan konnte nicht geladen werden.'); } });
+function pickDefaultFrom(ev) { const live = ev.find(e => e.competitions?.[0]?.status?.type?.state === 'in'); return (live || ev[0]).id; }
+window.addEventListener('hashchange', () => { const m = location.hash.match(/e=?(\d+)/); if (m && m[1] !== S.eventId) loadGame(m[1]); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.eventId) refresh(false); });
+
+(async () => {
+  try {
+    await loadScoreboard('');
+    const id = pickDefault();
+    if (!id) { $('#bug').innerHTML = '<div class="load" style="grid-column:1/-1">Keine Spiele gefunden – wähle oben ein Datum.</div>'; return; }
+    loadGame(id);
+  } catch (e) {
+    console.error(e);
+    $('#bug').innerHTML = '';
+    showErr(`Die ESPN-Daten konnten nicht geladen werden (${esc(e.message)}). Öffne die Datei in einem normalen Browser (Chrome, Safari, Firefox) mit Internetverbindung.`);
+  }
+})();
+}
+</script>
+</body>
+</html>
