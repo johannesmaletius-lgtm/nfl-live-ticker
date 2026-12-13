@@ -294,6 +294,56 @@ body.blind .wrap{filter:blur(18px);pointer-events:none;user-select:none}
 #popBody.anim .ring2{animation:fillP 1.1s calc(.55s + var(--i,0) * .12s) cubic-bezier(.2,.8,.2,1) both}
 #popBody.anim .q{animation:slideIn .45s calc(.45s + var(--i,0) * .1s) ease-out both}
 @keyframes fillP{from{--p:0}}
+
+/* Kompakt: alles auf einen Laptop-Bildschirm */
+.pop{padding:16px}
+.pop-in{width:min(1280px,100%);max-height:calc(100vh - 32px)}
+.pop-head{padding:0 56px 10px 2px}
+.pop-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-top:6px}
+.pop-title{font-size:clamp(26px,4.6vh,46px);margin:0}
+.pop-yd{font-size:clamp(24px,4vh,40px)}
+.pop-sub{font-size:14px;color:#c9d0cb}
+.pop-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);gap:12px;align-items:start}
+.pop-grid.one{grid-template-columns:minmax(0,1fr)}
+.side{display:grid;gap:10px}
+.hero2{grid-template-columns:clamp(110px,13vw,170px) minmax(0,1fr)}
+.h-pic{min-height:0}
+.h-pic img{max-width:170px}
+.h-pic .jn{font-size:110px}
+.h-info{padding:12px 18px 12px 16px}
+.h-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.h-nm{font-size:clamp(28px,5vh,46px);margin:2px 0 0}
+.h-now{margin:0;padding:6px 12px;flex-direction:column;align-items:flex-end;gap:0}
+.h-now span{font-size:10px}
+.h-now b{font-size:clamp(24px,4.2vh,38px)}
+.quo{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+.q{gap:8px;padding:6px 8px;border-radius:12px}
+.ring2{width:clamp(52px,7.5vh,66px);height:clamp(52px,7.5vh,66px)}
+.ring2 b{width:calc(100% - 14px);height:calc(100% - 14px);font-size:clamp(17px,2.8vh,22px)}
+.ring2 b small{font-size:11px}
+.q .ql{font-size:11px}
+.q .qs{font-size:10.5px;margin-top:1px}
+.q .qn{font-size:10.5px;margin-top:3px;padding:1px 6px}
+.cmp2{margin-top:4px}
+.cmp-head{padding-bottom:2px;font-size:10px}
+.cmp-row{padding:3px 0}
+.cl{font-size:12px;padding-bottom:3px}
+.cv b{font-size:clamp(22px,3.8vh,34px)}
+.cv em{font-size:9px}
+.bt{height:4px;margin-top:3px}
+.ssn{margin-top:6px;padding-top:6px;gap:4px 14px}
+.ssn b{font-size:clamp(18px,3vh,24px)}
+.tq{flex-direction:column;gap:8px;margin:0}
+.tq .q{min-width:0}
+.others{grid-template-columns:minmax(0,1fr);gap:10px;margin:0}
+.oc{grid-template-columns:64px minmax(0,1fr);gap:10px;padding:8px 12px 8px 6px;border-radius:14px}
+.oc img{width:64px;height:48px}
+.oc-nm{font-size:clamp(18px,3vh,24px)}
+.oc-now{font-size:16px}
+.oc-q{font-size:12px;margin-top:1px}.oc-q b{font-size:18px}
+.oc-c{font-size:12px;margin-top:0}.oc-c b{font-size:16px}
+.pop-txt{margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none}
+@media(max-width:900px){.pop-grid{grid-template-columns:minmax(0,1fr)}.pop-txt{white-space:normal}}
 @media(max-width:760px){.ring2{width:76px;height:76px}.ring2 b{width:60px;height:60px;font-size:24px}.pop{padding:12px;place-items:start center}.hero2{grid-template-columns:1fr}.h-pic{min-height:170px}.h-pic img{max-width:230px}.h-info{padding:16px}.cmp-head,.cmp-row{gap:10px;grid-template-columns:72px 1fr 1fr}.oc{grid-template-columns:72px 1fr}.oc img{width:72px;height:52px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -1137,9 +1187,9 @@ function heroCard(a, p, d) {
     <div class="h-pic"><span class="jn">${esc(x.jersey || '')}</span><img src="${esc(d?.prof?.headshot?.href || x.head)}" alt="" ${imgErr}></div>
     <div class="h-info">
       <div class="h-side ${isDef ? 'def' : ''}">${isDef ? 'Defense' : 'Offense'} · ${esc(a.role)}</div>
-      <div class="h-nm" style="--d:.05s">${esc(x.name)}</div>
-      <div class="h-sub" style="--d:.1s">${esc(x.pos || '')}${x.jersey ? ' · #' + esc(x.jersey) : ''} · ${esc(team.displayName || x.team || '')}</div>
-      <div class="h-now" style="--d:.15s"><span>Dieser Spielzug</span><b>${esc(nowFor(a.role, p))}</b></div>
+      <div class="h-top" style="--d:.05s"><div><div class="h-nm">${esc(x.name)}</div>
+      <div class="h-sub">${esc(x.pos || '')}${x.jersey ? ' · #' + esc(x.jersey) : ''} · ${esc(team.displayName || x.team || '')}</div></div>
+      <div class="h-now"><span>Dieser Spielzug</span><b>${esc(nowFor(a.role, p))}</b></div></div>
       ${qHTML(quotesFor(a.role, p, gameStats(a.id), d))}
       ${R.length ? `<div class="cmp2"><div class="cmp-head"><span></span><span class="t">Dieses Spiel</span><span>Sein Schnitt<small>pro Spiel, Saison ${esc(S.season || '')}</small></span></div>${rows}</div>` : ''}
       ${T.length ? `<div class="ssn" style="--d:.9s"><span>Saison ${esc(S.season || '')} gesamt</span>${T.map(([l, v]) => `<b>${esc(fmtBig(v))} <small>${esc(l)}</small></b>`).join('')}</div>` : (d ? '' : '<div class="ssn"><span>Saison</span><small>lade …</small></div>')}
@@ -1171,10 +1221,11 @@ function renderPopBody(p, anim) {
   for (const a of players) if (!S.athRes.has(a.id)) missing = true;
   body.innerHTML = `<div class="pop-head">
       <div class="pop-kick"><span class="kt">${esc(kindWord(k, p))}</span>${isTD(p) ? '<span class="td">Touchdown</span>' : ''}${off.abbreviation ? `<span class="tm"><img src="${esc(logoUrl(off))}" alt="" ${imgErr}>${esc(off.abbreviation)}</span>` : ''}<span>${esc(qLabel(p.period?.number || 0))} ${esc(p.clock?.displayValue || '')}</span>${p.start?.downDistanceText ? `<span>${esc(p.start.downDistanceText)}</span>` : ''}${p.scoringPlay ? `<span>${esc(S.teams.away?.abbreviation)} ${esc(p.awayScore)} : ${esc(p.homeScore)} ${esc(S.teams.home?.abbreviation)}</span>` : ''}</div>
-      <div class="pop-title">${h.title}</div>
-      ${h.sub ? `<div style="font-size:17px;color:#d6ddd8">${esc(h.sub)}</div>` : ''}
+      <div class="pop-line"><div class="pop-title">${h.title}</div>
       ${showY ? `<div class="pop-yd ${y > 0 ? 'pos' : y < 0 ? 'neg' : ''}">${y > 0 ? '+' : ''}${esc(y)} Yards</div>` : ''}
-    </div>${qHTML(teamQuotes(p), 'tq')}${hero}${others ? `<div class="others">${others}</div>` : ''}<p class="pop-txt">${esc(p.text)}</p>`;
+      ${h.sub ? `<div class="pop-sub">${esc(h.sub)}</div>` : ''}</div>
+    </div>${(() => { const tq = qHTML(teamQuotes(p), 'tq'), side = tq + (others ? `<div class="others">${others}</div>` : '');
+      return hero || side ? `<div class="pop-grid ${side && hero ? '' : 'one'}">${hero}${side ? `<div class="side">${side}</div>` : ''}</div>` : ''; })()}<p class="pop-txt" title="${esc(p.text)}">${esc(p.text)}</p>`;
   return missing;
 }
 function showPop(p, soft) {
