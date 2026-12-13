@@ -277,7 +277,24 @@ body.blind .wrap{filter:blur(18px);pointer-events:none;user-select:none}
 @keyframes slideIn{from{opacity:0;transform:translateX(40px)}}
 @keyframes grow{from{width:0}}
 @keyframes flyUp{from{opacity:0;transform:translateY(60px) scale(.9)}}
-@media(max-width:760px){.pop{padding:12px;place-items:start center}.hero2{grid-template-columns:1fr}.h-pic{min-height:170px}.h-pic img{max-width:230px}.h-info{padding:16px}.cmp-head,.cmp-row{gap:10px;grid-template-columns:72px 1fr 1fr}.oc{grid-template-columns:72px 1fr}.oc img{width:72px;height:52px}}
+
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+.quo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0 6px}
+.q{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;background:#ffffff08;border:1px solid #ffffff14;border-radius:14px;padding:10px 12px}
+.ring2{--p:0;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--k) calc(var(--p) * 1%),#ffffff14 0)}
+.ring2 b{width:74px;height:74px;border-radius:50%;background:#101413;display:grid;place-items:center;font-family:"Barlow Condensed";font-weight:700;font-size:30px;line-height:1}
+.ring2 b small{font-size:15px;margin-left:1px;color:#9aa39d}
+.q .ql{font-size:12px;font-weight:600;letter-spacing:.04em;line-height:1.2}
+.q .qs{display:block;font-size:12px;color:#9aa39d;margin-top:3px}
+.q .qn{display:inline-block;margin-top:5px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--k) 22%,transparent);color:#fff;padding:2px 7px;border-radius:6px}
+.tq{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.tq .q{min-width:260px}
+.oc-q{font-size:13px;color:#fff;margin-top:3px}
+.oc-q b{font-family:"Barlow Condensed";font-size:22px;color:var(--k)}
+#popBody.anim .ring2{animation:fillP 1.1s calc(.55s + var(--i,0) * .12s) cubic-bezier(.2,.8,.2,1) both}
+#popBody.anim .q{animation:slideIn .45s calc(.45s + var(--i,0) * .1s) ease-out both}
+@keyframes fillP{from{--p:0}}
+@media(max-width:760px){.ring2{width:76px;height:76px}.ring2 b{width:60px;height:60px;font-size:24px}.pop{padding:12px;place-items:start center}.hero2{grid-template-columns:1fr}.h-pic{min-height:170px}.h-pic img{max-width:230px}.h-info{padding:16px}.cmp-head,.cmp-row{gap:10px;grid-template-columns:72px 1fr 1fr}.oc{grid-template-columns:72px 1fr}.oc img{width:72px;height:52px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1047,6 +1064,64 @@ function cmpFor(role, cats, d) {
   if (!T.length && d?.prof?.statsSummary?.statistics) T = d.prof.statsSummary.statistics.slice(0, 4).map(s => [s.shortDisplayName || s.displayName || s.name, s.displayValue]);
   return {R, T};
 }
+
+// Quoten in Prozent
+const svRaw = (rows, cat, name) => { const r = rows.find(x => x.name === cat); if (!r?.cur) return null; const i = r.names.indexOf(name); return i < 0 ? null : r.cur.stats?.[i]; };
+const pair = x => { const m = String(x ?? '').match(/(\d+)\s*[-\/]\s*(\d+)/); return m ? [+m[1], +m[2]] : null; };
+const pct = (a, b) => a != null && b > 0 ? a / b * 100 : null;
+const fmtP = v => (v < 10 && v > 0 ? (Math.round(v * 10) / 10).toString().replace('.', ',') : String(Math.round(v))) + ' %';
+function quotesFor(role, p, cats, d) {
+  const rows = d ? seasonRows(d.stats) : [];
+  const v = (c, n) => sv(rows, c, n);
+  const Q = [];
+  const add = (label, val, sub, now) => { if (val != null && isFinite(val)) Q.push({label, val, sub, now}); };
+  const nowOf = (a, b) => b > 0 ? `Heute ${a} von ${b} · ${fmtP(a / b * 100)}` : '';
+  if (role === 'Kicker') {
+    const dist = +(((p.text || '').match(/(\d+) yard field goal/i) || [])[1] || 0);
+    if (dist) {
+      const b = dist < 20 ? '1_19' : dist < 30 ? '20_29' : dist < 40 ? '30_39' : dist < 50 ? '40_49' : '50';
+      const pr = pair(svRaw(rows, 'kicking', `fieldGoalsMade${b}-fieldGoalAttempts${b}`));
+      const lbl = b === '50' ? '50+ Yards' : b.replace('_', ' bis ') + ' Yards';
+      if (pr) add(`Trifft aus ${lbl}`, pct(pr[0], pr[1]), `${pr[0]} von ${pr[1]} diese Saison`);
+    }
+    const fg = pair(svRaw(rows, 'kicking', 'fieldGoalsMade-fieldGoalAttempts')), td = pair(gsRaw(cats, 'kicking', 'fieldGoalsMade/fieldGoalAttempts'));
+    if (fg) add('Field-Goal-Quote', pct(fg[0], fg[1]), `${fg[0]} von ${fg[1]} diese Saison`, td ? nowOf(td[0], td[1]) : '');
+    const xm = v('kicking', 'extraPointsMade'), xa = v('kicking', 'extraPointAttempts');
+    if (xa) add('Extra-Point-Quote', pct(xm, xa), `${xm} von ${xa}`);
+  } else if (role === 'Receiver') {
+    const rec = v('receiving', 'receptions'), tgt = v('receiving', 'receivingTargets');
+    add('Fängt den Ball', pct(rec, tgt), `${rec} von ${tgt} Zuspielen`, nowOf(gs(cats, 'receiving', 'receptions') ?? 0, gs(cats, 'receiving', 'receivingTargets') ?? 0));
+    add('Catch bringt First Down', pct(v('receiving', 'receivingFirstDowns'), rec), 'pro Catch, Saison');
+    add('Catch wird Touchdown', pct(v('receiving', 'receivingTouchdowns'), rec), 'pro Catch, Saison');
+  } else if (role === 'Quarterback') {
+    const c = v('passing', 'completions'), a = v('passing', 'passingAttempts'), t = pair(gsRaw(cats, 'passing', 'completions/passingAttempts'));
+    add('Pass kommt an', pct(c, a), `${c} von ${a} diese Saison`, t ? nowOf(t[0], t[1]) : '');
+    add('Pass wird Touchdown', pct(v('passing', 'passingTouchdowns'), a), 'pro Wurf, Saison');
+    add('Pass wird abgefangen', pct(v('passing', 'interceptions'), a), 'pro Wurf, Saison');
+  } else if (role === 'Ballträger') {
+    const a = v('rushing', 'rushingAttempts');
+    add('Lauf bringt First Down', pct(v('rushing', 'rushingFirstDowns'), a), 'pro Lauf, Saison');
+    add('Lauf wird Touchdown', pct(v('rushing', 'rushingTouchdowns'), a), 'pro Lauf, Saison');
+    add('Fumble pro Lauf', pct(v('rushing', 'rushingFumbles'), a), 'Saison');
+  } else if (role === 'Punter') {
+    add('Punt landet in der 20', v('punting', 'puntsInside20Pct'), 'Saison');
+    add('Touchback', v('punting', 'touchbackPct'), 'Saison');
+  }
+  return Q.slice(0, 3);
+}
+function teamQuotes(p) {
+  const offId = String(p.start?.team?.id || p._drive?.team?.id || '');
+  const t = (S.summary?.boxscore?.teams || []).find(x => String(x.team?.id) === offId); if (!t) return [];
+  const st = Object.fromEntries((t.statistics || []).map(x => [x.name, x.displayValue]));
+  const ab = t.team?.abbreviation || '';
+  const Q = [], down = p.start?.down, ytg = p.start?.yardsToEndzone;
+  const add = (label, raw) => { const pr = pair(raw); if (pr && pr[1]) Q.push({label, val: pct(pr[0], pr[1]), sub: `${pr[0]} von ${pr[1]} heute`}); };
+  if (down === 3) add(`${ab} schafft 3rd Downs`, st.thirdDownEff);
+  if (down === 4) add(`${ab} schafft 4th Downs`, st.fourthDownEff);
+  if (ytg != null && ytg <= 20) add(`${ab} punktet in der Red Zone`, st.redZoneAttempts);
+  return Q;
+}
+const qHTML = (Q, cls = 'quo') => Q.length ? `<div class="${cls}">${Q.map((q, i) => `<div class="q" style="--i:${i}"><div class="ring2" style="--p:${q.val.toFixed(1)};--i:${i}"><b>${esc(String(Math.round(q.val)))}<small>%</small></b></div><div><span class="ql">${esc(q.label)}</span><span class="qs">${esc(q.sub || '')}</span>${q.now ? `<span class="qn">${esc(q.now)}</span>` : ''}</div></div>`).join('')}</div>` : '';
 function heroCard(a, p, d) {
   const x = S.athletes.get(a.id) || {name: 'Spieler', head: headUrl(a.id)};
   const team = S.teams[x.teamId] || {};
@@ -1065,6 +1140,7 @@ function heroCard(a, p, d) {
       <div class="h-nm" style="--d:.05s">${esc(x.name)}</div>
       <div class="h-sub" style="--d:.1s">${esc(x.pos || '')}${x.jersey ? ' · #' + esc(x.jersey) : ''} · ${esc(team.displayName || x.team || '')}</div>
       <div class="h-now" style="--d:.15s"><span>Dieser Spielzug</span><b>${esc(nowFor(a.role, p))}</b></div>
+      ${qHTML(quotesFor(a.role, p, gameStats(a.id), d))}
       ${R.length ? `<div class="cmp2"><div class="cmp-head"><span></span><span class="t">Dieses Spiel</span><span>Sein Schnitt<small>pro Spiel, Saison ${esc(S.season || '')}</small></span></div>${rows}</div>` : ''}
       ${T.length ? `<div class="ssn" style="--d:.9s"><span>Saison ${esc(S.season || '')} gesamt</span>${T.map(([l, v]) => `<b>${esc(fmtBig(v))} <small>${esc(l)}</small></b>`).join('')}</div>` : (d ? '' : '<div class="ssn"><span>Saison</span><small>lade …</small></div>')}
     </div></div>`;
@@ -1078,6 +1154,7 @@ function otherCard(a, p, d, i) {
     <div class="h-side ${isDef ? 'def' : ''}">${isDef ? 'Defense' : 'Offense'} · ${esc(a.role)}</div>
     <div class="oc-nm">${esc(x.name)}</div>
     <div class="oc-now">${esc(nowFor(a.role, p))}</div>
+    ${(() => { const q = quotesFor(a.role, p, gameStats(a.id), d)[0]; return q ? `<div class="oc-q"><b>${esc(fmtP(q.val))}</b> ${esc(q.label)}</div>` : ''; })()}
     ${R.slice(0, 2).map(([l, t, av]) => `<div class="oc-c">${esc(l)}: heute <b>${esc(fmtN(t))}</b> · Schnitt <b class="a">${av == null ? (d ? '–' : '…') : esc(fmtN(av))}</b></div>`).join('')}
   </div></div>`;
 }
@@ -1097,7 +1174,7 @@ function renderPopBody(p, anim) {
       <div class="pop-title">${h.title}</div>
       ${h.sub ? `<div style="font-size:17px;color:#d6ddd8">${esc(h.sub)}</div>` : ''}
       ${showY ? `<div class="pop-yd ${y > 0 ? 'pos' : y < 0 ? 'neg' : ''}">${y > 0 ? '+' : ''}${esc(y)} Yards</div>` : ''}
-    </div>${hero}${others ? `<div class="others">${others}</div>` : ''}<p class="pop-txt">${esc(p.text)}</p>`;
+    </div>${qHTML(teamQuotes(p), 'tq')}${hero}${others ? `<div class="others">${others}</div>` : ''}<p class="pop-txt">${esc(p.text)}</p>`;
   return missing;
 }
 function showPop(p, soft) {
