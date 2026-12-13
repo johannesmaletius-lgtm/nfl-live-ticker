@@ -169,6 +169,9 @@ body.blind .wrap{filter:blur(18px);pointer-events:none;user-select:none}
 .mact{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:12px}
 .mact .btn{justify-content:center;height:52px}
 .fine{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:4px 0 6px}
+.livec{display:flex;align-items:baseline;justify-content:center;gap:12px;padding:10px;border-radius:12px;background:var(--panel2);margin:6px 0 4px}
+.livec span{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.livec b{font-family:"Barlow Condensed";font-size:44px;font-weight:700;line-height:1}
 .lagbig{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:8px 0 14px}
 .lagbig b{font-family:"Barlow Condensed";font-size:96px;font-weight:700;line-height:1}
 .lagbig span{font-size:15px;color:var(--mute)}
@@ -438,7 +441,8 @@ body.blind .wrap{filter:blur(18px);pointer-events:none;user-select:none}
   <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="syncT">
     <h2 id="syncT">Wie weit bist du hinter live?</h2>
     <p class="note">Stell ein, wie viele Sekunden dein Stream hinterherhängt. Der Ticker zeigt dir alles erst, wenn es bei dir passiert.</p>
-    <div class="lagbig"><b id="lagCur">0</b><span>Sekunden</span></div>
+    <div class="livec"><span>Live gerade</span><b id="liveClk">–</b></div>
+    <div class="lagbig"><b id="lagCur">0</b><span>Sekunden hinter live</span></div>
     <div class="fine">
       <button type="button" data-d="-10">10 s früher</button><button type="button" data-d="-5">5 s früher</button><button type="button" data-d="-1">1 s früher</button><button type="button" data-d="1">1 s später</button><button type="button" data-d="5">5 s später</button><button type="button" data-d="10">10 s später</button>
     </div>
@@ -789,6 +793,7 @@ function viewTick(force) {
   const vsig = [vis.length, lv?.id, lv?.text, e.v].join('|');
   if (force || e !== S.viewEntry || vsig !== S.vsig) { S.viewEntry = e; S.vsig = vsig; applyView(e.sum, drives, vis); }
   updClock(vt);
+  if (S.syncOpen) { const c = vclock(Date.now()); $('#liveClk').textContent = c ? (S.state === 'in' ? `${qLabel(c.period)} ${fmtClk(c.sec)}` : (S.live?.header?.competitions?.[0]?.status?.type?.shortDetail || '–')) : '–'; }
 }
 
 function applyView(sum, drives, vis) {
